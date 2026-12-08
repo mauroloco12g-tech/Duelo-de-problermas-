@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reto de Problemas Matemáticos - Dos jugadores</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#eaf4ff,#fff7e6);color:#263238}
+header{background:#174ea6;color:#fff;text-align:center;padding:22px 14px}
+h1{margin:0 0 7px;font-size:clamp(25px,4vw,34px)}
+header p{margin:0;font-size:16px}
+main{max-width:1050px;margin:18px auto;padding:0 14px}
+.panel{background:#fff;border-radius:16px;padding:17px;margin:14px 0;box-shadow:0 4px 13px #00000014}
+.controls,.players,.stats,.timer-controls{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:10px;padding:11px 15px;font-size:15px;font-weight:bold;cursor:pointer;color:white}
+button:hover{filter:brightness(.95);transform:translateY(-1px)}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.blue{background:#2196f3}.orange{background:#f08c00}.purple{background:#8052ad}.green{background:#2e9348}.dark{background:#455a64}.red{background:#d64545}
+.level{background:#edf4ff;color:#174ea6;border-radius:10px;padding:11px 15px;font-weight:bold}
+.player-card{flex:1;min-width:230px;max-width:440px;padding:13px;border:2px solid #dce5ef;border-radius:14px;background:#fbfdff;text-align:left}
+.player-card.active{border:3px solid #f2a900;background:#fff9e8}
+.player-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:bold;font-size:18px}
+.player-name{width:min(190px,60%);border:1px solid #cbd5e1;border-radius:7px;padding:7px;font-size:16px;font-weight:bold}
+.score{font-size:14px;color:#475569;margin:9px 0 6px}
+.track{height:15px;border-radius:20px;background:#e5e7eb;overflow:hidden}
+.fill{height:100%;width:0%;border-radius:20px;transition:width .3s;background:#26934a}
+#overallTrack{height:12px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin:9px 0}
+#overallFill{height:100%;width:0%;background:#2196f3;transition:width .3s}
+.status{text-align:center;font-weight:bold;color:#174ea6;min-height:24px;margin:9px 0}
+.question-box{max-width:800px;margin:0 auto;text-align:center}
+.tag{display:inline-block;padding:6px 11px;border-radius:20px;background:#e9f2ff;color:#174ea6;font-size:13px;font-weight:bold;margin-bottom:10px}
+.question{font-size:clamp(19px,2.5vw,24px);line-height:1.5;font-weight:600;margin:8px auto 17px}
+.answer-row{display:flex;justify-content:center;gap:9px;align-items:center;flex-wrap:wrap}
+.answer-row input{width:180px;max-width:65vw;padding:12px;border:2px solid #b8c5d6;border-radius:10px;font-size:22px;text-align:center}
+.feedback{min-height:35px;font-size:17px;font-weight:bold;margin-top:13px}
+.good{color:#16803b}.bad{color:#c62828}
+.small{font-size:13px;color:#64748b;text-align:center;line-height:1.5}
+.result{display:none;text-align:center}
+.winner{font-size:28px;color:#174ea6;font-weight:bold}
+
+/* Temporizador */
+.timer{text-align:center;margin:6px 0 4px}
+.timer-value{display:inline-block;min-width:150px;font-size:34px;font-weight:bold;color:#174ea6;background:#edf4ff;border-radius:14px;padding:6px 18px;font-variant-numeric:tabular-nums;transition:background .3s,color .3s}
+.timer-value.warn{background:#fff3cd;color:#b45309}
+.timer-value.danger{background:#fde2e2;color:#c62828;animation:pulse 1s infinite}
+.timer-bar{height:10px;border-radius:20px;background:#e5e7eb;overflow:hidden;max-width:500px;margin:10px auto 0}
+.timer-fill{height:100%;width:100%;background:#2e9348;transition:width 1s linear,background .3s}
+.timer-fill.warn{background:#f59e0b}
+.timer-fill.danger{background:#d64545}
+.timer-controls{margin-top:10px}
+.timer-controls button{padding:8px 13px;font-size:14px}
+.timer-controls button:disabled{opacity:.4}
+.time-label{font-weight:bold;color:#263238;min-width:110px}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+
+/* Respuesta correcta mostrada al agotarse el tiempo */
+.reveal{display:none;margin:12px auto 0;max-width:520px;padding:12px 16px;border-radius:12px;background:#fff3cd;color:#7c4a03;font-weight:bold;font-size:17px;border:2px solid #f59e0b}
+.reveal.show{display:block}
+
+@media(max-width:600px){main{padding:0 8px}.panel{padding:13px}.player-card{min-width:100%}button{flex:1}}
+</style>
+</head>
+<body>
+<header>
+<h1>🧠 ¡Duelo de problemas matemáticos!</h1>
+<p>Dos jugadores · Turnos alternados · ¡Resuelvan problemas y acumulen puntos!</p>
+</header>
+<main>
+<section class="panel">
+ <div class="controls">
+  <button class="purple" onclick="changeLevel(-1)">📉 Bajar nivel</button>
+  <span class="level" id="levelLabel">Nivel 1 · Principiante</span>
+  <button class="orange" onclick="changeLevel(1)">📈 Subir nivel</button>
+ </div>
+ <p class="small">El nivel modifica el tamaño de los números y la dificultad de los problemas.</p>
+ <div class="timer-controls">
+  <button class="blue" id="timeDown" onclick="changeTime(-5)">➖ Disminuir tiempo</button>
+  <span class="time-label" id="timeLabel">Tiempo: 30 s</span>
+  <button class="blue" id="timeUp" onclick="changeTime(5)">➕ Aumentar tiempo</button>
+ </div>
+ <p class="small">Ajusta el tiempo por turno (de 10 a 120 segundos, en pasos de 5).</p>
+ <div class="controls">
+  <button class="dark" onclick="newGame()">🏁 Nuevo juego</button>
+ </div>
+</section>
+
+<section class="panel">
+ <div class="players">
+  <div class="player-card active" id="card0">
+   <div class="player-head"><span>🔵 Jugador 1</span><input class="player-name" id="name0" value="Jugador 1" maxlength="18" aria-label="Nombre del jugador 1"></div>
+   <div class="score">Puntos: <b id="score0">0</b> · Aciertos: <b id="hits0">0</b>/10</div>
+   <div class="track"><div class="fill" id="bar0"></div></div>
+  </div>
+  <div class="player-card" id="card1">
+   <div class="player-head"><span>🟠 Jugador 2</span><input class="player-name" id="name1" value="Jugador 2" maxlength="18" aria-label="Nombre del jugador 2"></div>
+   <div class="score">Puntos: <b id="score1">0</b> · Aciertos: <b id="hits1">0</b>/10</div>
+   <div class="track"><div class="fill" id="bar1"></div></div>
+  </div>
+ </div>
+ <div class="status" id="turnStatus">Turno de Jugador 1</div>
+ <div class="stats"><b>Ronda: <span id="round">1</span>/20</b><span>·</span><b>Turno: <span id="turnNumber">1</span>/10</b></div>
+ <div id="overallTrack"><div id="overallFill"></div></div>
+ <div class="small">Barra general: avance de los 20 turnos. Las barras de cada jugador muestran sus aciertos.</div>
+</section>
+
+<section class="panel question-box" id="gamePanel">
+ <span class="tag" id="category">PROBLEMA DE SUMA</span>
+
+ <div class="timer">
+  <div class="timer-value" id="timerValue">30</div>
+  <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+ </div>
+
+ <div class="question" id="question">Presiona “Nuevo juego” para comenzar.</div>
+ <div class="answer-row">
+  <input id="answer" type="number" inputmode="numeric" placeholder="Tu respuesta" aria-label="Escribe tu respuesta">
+  <button class="green" id="submitBtn" onclick="checkAnswer()">Comprobar respuesta</button>
+ </div>
+ <div class="reveal" id="reveal"></div>
+ <div class="feedback" id="feedback" aria-live="polite"></div>
+ <p class="small">Cada jugador tiene 10 turnos. Una respuesta correcta suma 10 puntos. Si se acaba el tiempo sin responder, se muestra la respuesta y pasa el turno al otro jugador.</p>
+</section>
+
+<section class="panel result" id="resultPanel">
+ <div class="winner" id="winnerText">🏆 ¡Partida terminada!</div>
+ <p id="finalScore"></p>
+ <button class="green" onclick="newGame()">Jugar otra vez</button>
+</section>
+</main>
+<script>
+let level=1, current=0, round=0, scores=[0,0], hits=[0,0], questions=[], active=true;
+let timeLimit=30, timeLeft=30, timerId=null, advancing=false;
+const levelNames=['Principiante','Básico','Intermedio','Avanzado'];
+const $=id=>document.getElementById(id);
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function playerName(i){return $('name'+i).value.trim()||('Jugador '+(i+1))}
+function limits(){
+ return [
+  {n:20,m:10,mul:5,div:5},
+  {n:100,m:12,mul:12,div:12},
+  {n:500,m:25,mul:30,div:30},
+  {n:5000,m:50,mul:100,div:100}
+ ][level-1];
+}
+const contexts={
+ sum:[
+  (a,b)=>({q:`En la biblioteca de la escuela había ${a} libros de cuentos y recibieron ${b} libros más. ¿Cuántos libros hay ahora?`,a:a+b}),
+  (a,b)=>({q:`En una campaña se recolectaron ${a} tapitas el lunes y ${b} el martes. ¿Cuántas tapitas se reunieron en total?`,a:a+b}),
+  (a,b)=>({q:`Una papelería vendió ${a} lápices por la mañana y ${b} por la tarde. ¿Cuántos lápices vendió durante el día?`,a:a+b}),
+  (a,b)=>({q:`En el patio hay ${a} plantas y los alumnos sembraron ${b} más. ¿Cuántas plantas hay en total?`,a:a+b})
+ ],
+ sub:[
+  (a,b)=>({q:`Una escuela tenía ${a} hojas de colores y utilizó ${b} para una actividad. ¿Cuántas hojas quedaron?`,a:a-b}),
+  (a,b)=>({q:`En una caja había ${a} canicas. Se regalaron ${b}. ¿Cuántas canicas quedan?`,a:a-b}),
+  (a,b)=>({q:`Una biblioteca tenía ${a} libros y prestó ${b}. ¿Cuántos libros permanecen en la biblioteca?`,a:a-b}),
+  (a,b)=>({q:`Un autobús llevaba ${a} pasajeros y bajaron ${b} en una parada. ¿Cuántos pasajeros continuaron el viaje?`,a:a-b})
+ ],
+ mul:[
+  (a,b)=>({q:`Hay ${a} cajas con ${b} colores cada una. ¿Cuántos colores hay en total?`,a:a*b}),
+  (a,b)=>({q:`En cada salón hay ${a} mesas y cada mesa tiene ${b} cuadernos. ¿Cuántos cuadernos hay en total?`,a:a*b}),
+  (a,b)=>({q:`Una maestra entrega ${b} estampas a cada uno de ${a} alumnos. ¿Cuántas estampas entrega?`,a:a*b}),
+  (a,b)=>({q:`Se acomodan ${a} filas con ${b} sillas en cada fila. ¿Cuántas sillas se necesitan?`,a:a*b})
+ ],
+ div:[
+  (a,b)=>({q:`Se reparten ${a*b} galletas en partes iguales entre ${a} niños. ¿Cuántas galletas recibe cada niño?`,a:b}),
+  (a,b)=>({q:`Una maestra tiene ${a*b} lápices y los coloca en ${a} paquetes iguales. ¿Cuántos lápices pone en cada paquete?`,a:b}),
+  (a,b)=>({q:`Hay ${a*b} plantas para acomodar en ${a} filas iguales. ¿Cuántas plantas habrá en cada fila?`,a:b}),
+  (a,b)=>({q:`Se distribuyen ${a*b} libros entre ${a} grupos por igual. ¿Cuántos libros recibe cada grupo?`,a:b})
+ ]
+};
+function makeQuestion(){
+ const L=limits(),type=rand(0,3);let a,b,obj;
+ if(type===0){a=rand(5,L.n);b=rand(2,L.n);obj=contexts.sum[rand(0,3)](a,b)}
+ if(type===1){a=rand(8,L.n*2);b=rand(1,a);obj=contexts.sub[rand(0,3)](a,b)}
+ if(type===2){a=rand(2,L.mul);b=rand(2,L.mul);obj=contexts.mul[rand(0,3)](a,b)}
+ if(type===3){a=rand(2,L.div);b=rand(2,L.div);obj=contexts.div[rand(0,3)](a,b)}
+ return {category:['SUMA','RESTA','MULTIPLICACIÓN','DIVISIÓN'][type],question:obj.q,answer:obj.a};
+}
+function createDeck(){questions=[];for(let i=0;i<20;i++)questions.push(makeQuestion())}
+
+/* ---------- Temporizador ---------- */
+function renderTimer(){
+ const v=$('timerValue'), f=$('timerFill');
+ v.textContent=timeLeft+' s';
+ const pct=Math.max(0,timeLeft/timeLimit*100);
+ f.style.width=pct+'%';
+ let cls='';
+ if(timeLeft<=5) cls='danger'; else if(timeLeft<=10) cls='warn';
+ v.className='timer-value'+(cls?' '+cls:'');
+ f.className='timer-fill'+(cls?' '+cls:'');
+}
+function startTimer(){
+ stopTimer();
+ timeLeft=timeLimit;
+ renderTimer();
+ timerId=setInterval(()=>{
+  timeLeft--;
+  renderTimer();
+  if(timeLeft<=0){ stopTimer(); timeOut(); }
+ },1000);
+}
+function stopTimer(){
+ if(timerId){clearInterval(timerId);timerId=null}
+}
+function setTimeControlsDisabled(d){
+ $('timeDown').disabled=d; $('timeUp').disabled=d;
+}
+function changeTime(d){
+ timeLimit=Math.max(10,Math.min(120,timeLimit+d));
+ $('timeLabel').textContent=`Tiempo: ${timeLimit} s`;
+ if(active && !advancing){ startTimer(); }
+}
+function timeOut(){
+ if(!active||advancing)return;
+ const q=questions[round];
+ input_lock();
+ $('feedback').textContent=`⏰ ¡Se acabó el tiempo, ${playerName(current)}!`;
+ $('feedback').className='feedback bad';
+ const rev=$('reveal');
+ rev.textContent=`La respuesta correcta era ${q.answer}.`;
+ rev.classList.add('show');
+ round++;
+ updateBars();
+ if(round>=20){ endGame(); return; }
+ advancing=true;
+ current=1-current;
+ setTimeout(()=>{ advancing=false; showQuestion(); },2500);
+}
+function input_lock(){
+ $('answer').disabled=true; $('submitBtn').disabled=true;
+}
+
+/* ---------- Juego ---------- */
+function updateBars(){
+ for(let i=0;i<2;i++){ $('score'+i).textContent=scores[i];$('hits'+i).textContent=hits[i];$('bar'+i).style.width=(hits[i]*10)+'%';$('card'+i).classList.toggle('active',current===i&&active)}
+ $('round').textContent=Math.min(round+1,20);$('turnNumber').textContent=(current===0?Math.ceil((round+1)/2):Math.floor((round+1)/2));
+ $('overallFill').style.width=(round/20*100)+'%';
+ $('turnStatus').textContent=active?`🎯 Turno de ${playerName(current)}`:'Partida terminada';
+}
+function showQuestion(){
+ if(!active)return;
+ const q=questions[round];
+ $('category').textContent='PROBLEMA DE '+q.category;
+ $('question').textContent=q.question;
+ $('answer').value='';$('answer').disabled=false;$('submitBtn').disabled=false;
+ $('feedback').textContent='';$('feedback').className='feedback';
+ $('reveal').classList.remove('show');
+ $('answer').focus();
+ setTimeControlsDisabled(false);
+ updateBars();
+ startTimer();
+}
+function checkAnswer(){
+ if(!active||advancing)return;
+ const input=$('answer');
+ if(input.value.trim()===''){ $('feedback').textContent='Escribe una respuesta antes de comprobar.';return}
+ stopTimer();
+ const q=questions[round],value=Number(input.value),correct=value===q.answer;
+ input_lock();
+ if(correct){scores[current]+=10;hits[current]++;$('feedback').textContent=`¡Correcto, ${playerName(current)}! +10 puntos.`;$('feedback').className='feedback good'}
+ else{
+  $('feedback').textContent=`No es correcto. La respuesta era ${q.answer}. ¡Sigue intentando!`;$('feedback').className='feedback bad';
+ }
+ round++;
+ updateBars();
+ if(round>=20){ endGame(); return; }
+ advancing=true;
+ current=1-current;
+ setTimeout(()=>{ advancing=false; showQuestion(); },1100);
+}
+function endGame(){
+ active=false; stopTimer(); updateBars();
+ $('timerValue').textContent='—'; $('timerFill').style.width='0%';
+ $('gamePanel').style.display='none';$('resultPanel').style.display='block';
+ let winner=scores[0]===scores[1]?'¡Empate!':scores[0]>scores[1]?`🏆 ¡Gana ${playerName(0)}!`:`🏆 ¡Gana ${playerName(1)}!`;
+ $('winnerText').textContent=winner;
+ $('finalScore').textContent=`${playerName(0)}: ${scores[0]} puntos (${hits[0]} aciertos). ${playerName(1)}: ${scores[1]} puntos (${hits[1]} aciertos).`;
+}
+function changeLevel(d){level=Math.max(1,Math.min(4,level+d));$('levelLabel').textContent=`Nivel ${level} · ${levelNames[level-1]}`;newGame()}
+function newGame(){
+ stopTimer();
+ scores=[0,0];hits=[0,0];round=0;current=0;active=true;advancing=false;createDeck();
+ timeLeft=timeLimit;
+ $('gamePanel').style.display='block';$('resultPanel').style.display='none';
+ showQuestion();
+}
+$('answer').addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer()});
+$('name0').addEventListener('change',updateBars);$('name1').addEventListener('change',updateBars);
+$('levelLabel').textContent=`Nivel ${level} · ${levelNames[level-1]}`;
+$('timeLabel').textContent=`Tiempo: ${timeLimit} s`;
+newGame();
+</script>
+</body>
+</html>
