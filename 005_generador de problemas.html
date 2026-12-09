@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reto Matemático | Generador de problemas</title>
+<style>
+:root{--ink:#172554;--blue:#2563eb;--cyan:#06b6d4;--orange:#f97316;--green:#16a34a;--paper:#fff;--bg:#eff6ff}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:linear-gradient(135deg,#dbeafe,#f5f3ff 55%,#cffafe);min-height:100vh}
+header{background:linear-gradient(120deg,#1d4ed8,#7c3aed);color:#fff;padding:25px 16px;text-align:center}
+header h1{margin:0;font-size:clamp(1.7rem,5vw,2.7rem)}header p{margin:8px 0 0;font-size:1rem}
+main{max-width:1100px;margin:20px auto;padding:0 14px 32px}
+.panel{background:#ffffffed;border:1px solid #dbeafe;border-radius:20px;padding:18px;box-shadow:0 8px 25px #1e3a8a14;margin-bottom:16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
+button,select,input{font:inherit}button{border:0;border-radius:12px;padding:11px 15px;font-weight:700;cursor:pointer;transition:transform .12s,filter .12s}button:hover{filter:brightness(.96);transform:translateY(-1px)}button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.primary{background:var(--blue);color:white}.purple{background:#7c3aed;color:white}.orange{background:var(--orange);color:white}.green{background:var(--green);color:white}.light{background:#e0e7ff;color:#1e3a8a}.dark{background:#172554;color:white}
+.level{display:flex;align-items:center;gap:12px;background:#f1f5f9;padding:9px 14px;border-radius:14px;font-weight:bold}.level strong{font-size:1.25rem;color:#7c3aed;min-width:25px;text-align:center}
+.options{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:center;margin-top:14px}.options label{display:flex;gap:7px;align-items:center;font-weight:600}.options select,.options input[type=number]{padding:8px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;max-width:120px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}.stat{background:#eff6ff;border-radius:12px;padding:9px 13px;text-align:center;min-width:105px}.stat span{display:block;font-size:.8rem;color:#475569}.stat b{font-size:1.2rem}
+.problems{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.problem{border:2px solid #dbeafe;border-radius:16px;padding:15px;background:#fff;break-inside:avoid;min-height:140px;position:relative}.problem h3{margin:0 0 9px;color:#2563eb;font-size:1rem}.equation{font-size:1.45rem;font-weight:800;letter-spacing:.5px;margin:10px 0}.answer{border-bottom:2px solid #94a3b8;display:inline-block;min-width:90px;height:27px;vertical-align:bottom}.solution{display:none;color:#15803d;font-weight:700;margin-top:8px}.problem.solved .solution{display:block}.problem.solved{border-color:#86efac;background:#f0fdf4}
+.story{font-size:.96rem;line-height:1.4;min-height:38px}.footer-note{text-align:center;color:#475569;font-size:.86rem;margin-top:15px}.badge{position:absolute;right:12px;top:12px;font-size:.75rem;background:#fef3c7;color:#92400e;padding:4px 7px;border-radius:20px}
+#message{font-weight:bold;text-align:center;margin:10px 0;color:#166534;min-height:1.2em}
+@media(max-width:650px){.problems{grid-template-columns:1fr}.panel{padding:13px}.toolbar button{flex:1 1 42%}.problem{min-height:125px}}
+@media print{body{background:white;color:#111}.no-print,header p,#message,.stats,.footer-note{display:none!important}header{background:white;color:#111;padding:8px;border-bottom:2px solid #111}header h1{font-size:20pt}.panel{box-shadow:none;border:0;padding:5px;margin:0 0 8px}.problems{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.problem{border:1px solid #777;border-radius:4px;min-height:125px;padding:10px}.problem h3{color:#111}.solution{display:none!important}.answer{min-width:110px}.story{font-size:10pt}.equation{font-size:15pt}main{margin:0;max-width:none;padding:0}.print-title{display:block!important}}
+.print-title{display:none}
+</style>
+</head>
+<body>
+<header><h1>🧠 Reto Matemático</h1><p>¡Practica, resuelve y mejora tus habilidades matemáticas!</p></header>
+<main>
+<section class="panel no-print">
+ <div class="toolbar">
+  <button class="light" id="down">➖ Bajar nivel</button>
+  <div class="level">Nivel <strong id="level">2</strong> <span id="levelName">Explorador</span></div>
+  <button class="light" id="up">➕ Subir nivel</button>
+ </div>
+ <div class="options">
+  <label>Operaciones
+   <select id="operation">
+    <option value="todas">Todas</option><option value="suma">Solo suma</option><option value="resta">Solo resta</option><option value="multiplicacion">Solo multiplicación</option><option value="division">Solo división</option>
+   </select>
+  </label>
+  <label>Cantidad
+   <select id="count"><option>4</option><option selected>8</option><option>10</option><option>12</option><option>16</option><option>20</option></select>
+  </label>
+  <label><input type="checkbox" id="wordProblems" checked> Problemas con texto</label>
+  <label><input type="checkbox" id="showAnswers"> Mostrar respuestas al generar</label>
+ </div>
+ <div class="toolbar" style="margin-top:15px">
+  <button class="primary" id="generate">🎲 Generar problemas</button>
+  <button class="green" id="solve">✅ Resolver problemas</button>
+  <button class="orange" id="print">🖨️ Guardar / imprimir</button>
+  <button class="purple" id="clear">↻ Nuevo intento</button>
+ </div>
+ <div class="stats">
+  <div class="stat"><span>Problemas</span><b id="total">8</b></div>
+  <div class="stat"><span>Resueltos</span><b id="solvedCount">0</b></div>
+  <div class="stat"><span>Nivel máximo</span><b>10</b></div>
+ </div>
+ <div id="message" role="status"></div>
+</section>
+<div class="print-title"><h2>Reto Matemático</h2><p>Nombre: __________________________________ Fecha: ________________ Nivel: ______</p></div>
+<section class="panel">
+ <div class="problems" id="problems" aria-live="polite"></div>
+ <div class="footer-note">Consejo: intenta resolver cada problema antes de pulsar “Resolver problemas”.</div>
+</section>
+<section class="panel no-print">
+ <h2 style="margin-top:0">💡 Mejoras incluidas</h2>
+ <ul>
+  <li><b>10 niveles de dificultad:</b> desde operaciones sencillas hasta números grandes y divisiones más retadoras.</li>
+  <li><b>Problemas variados:</b> combina cuentas directas con situaciones cotidianas de compras, libros, puntos y materiales.</li>
+  <li><b>Divisiones exactas:</b> los ejercicios de división no generan residuos, para concentrarse en el procedimiento.</li>
+  <li><b>Impresión limpia:</b> usa “Guardar / imprimir” y selecciona “Guardar como PDF” para conservar una ficha.</li>
+  <li><b>Modo docente:</b> puedes generar una hoja sin respuestas para el alumnado y resolverla después para revisar.</li>
+ </ul>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let level=2, problems=[];
+const names=['Principiante','Aprendiz','Explorador','Practicante','Avanzado','Experto','Maestro','Élite','Genio','Leyenda'];
+const operationNames={suma:'Suma',resta:'Resta',multiplicacion:'Multiplicación',division:'División'};
+const stories={
+ suma:[(a,b)=>`En la biblioteca había ${a} libros y llegaron ${b} libros más. ¿Cuántos hay ahora?`,(a,b)=>`Una escuela reunió ${a} tapitas el lunes y ${b} el martes. ¿Cuántas reunió en total?`,(a,b)=>`Una tienda vendió ${a} lápices por la mañana y ${b} por la tarde. ¿Cuántos vendió?`],
+ resta:[(a,b)=>`Había ${a} hojas de colores y se utilizaron ${b}. ¿Cuántas quedaron?`,(a,b)=>`Un autobús llevaba ${a} pasajeros y bajaron ${b}. ¿Cuántos siguen a bordo?`,(a,b)=>`Una papelería tenía ${a} cuadernos y vendió ${b}. ¿Cuántos quedan?`],
+ multiplicacion:[(a,b)=>`Hay ${a} cajas con ${b} colores cada una. ¿Cuántos colores hay en total?`,(a,b)=>`Cada equipo consiguió ${b} puntos y participaron ${a} equipos. ¿Cuántos puntos sumaron?`,(a,b)=>`Se acomodan ${b} sillas en cada fila y hay ${a} filas. ¿Cuántas sillas hay?`],
+ division:[(a,b)=>`Se reparten ${a} estampas por igual entre ${b} estudiantes. ¿Cuántas recibe cada uno?`,(a,b)=>`Hay ${a} galletas para formar ${b} bolsas iguales. ¿Cuántas galletas van en cada bolsa?`,(a,b)=>`Se colocan ${a} libros en ${b} estantes con la misma cantidad. ¿Cuántos libros van en cada estante?`]
+};
+function rand(n){return Math.floor(Math.random()*n)+1}
+function numberForLevel(){let max=[10,20,50,100,500,1000,5000,10000,100000,1000000][level-1];return rand(max)}
+function makeProblem(op,word){
+ let a,b,answer,symbol;
+ if(op==='suma'){a=numberForLevel();b=numberForLevel();answer=a+b;symbol='+'}
+ if(op==='resta'){a=numberForLevel();b=rand(a);answer=a-b;symbol='−'}
+ if(op==='multiplicacion'){let max=[5,10,12,20,50,100,200,500,1000,9999][level-1];a=rand(max);b=rand(Math.min(max, level<4?12:100));answer=a*b;symbol='×'}
+ if(op==='division'){b=rand([5,10,12,20,50,100,200,500,1000,9999][level-1]);let q=rand([5,10,12,20,50,100,200,500,1000,9999][level-1]);a=b*q;answer=q;symbol='÷'}
+ const useStory=word&&Math.random()<.68;
+ let story='';
+ if(useStory){let idx=rand(3)-1;if(op==='division')story=stories[op][idx](a,b);else if(op==='multiplicacion')story=stories[op][idx](a,b);else story=stories[op][idx](a,b)}
+ return {op,a,b,answer,symbol,story};
+}
+function fmt(n){return n.toLocaleString('es-MX')}
+function render(){
+ $('level').textContent=level;$('levelName').textContent=names[level-1];
+ $('total').textContent=problems.length;$('solvedCount').textContent=problems.filter(p=>p.revealed).length;
+ $('problems').innerHTML=problems.map((p,i)=>`<article class="problem ${p.revealed?'solved':''}"><span class="badge">${operationNames[p.op]}</span><h3>Problema ${i+1}</h3>${p.story?`<div class="story">${p.story}</div>`:''}<div class="equation">${fmt(p.a)} ${p.symbol} ${fmt(p.b)} = <span class="answer">${p.revealed?fmt(p.answer):' '}</span></div><div class="solution">Respuesta: ${fmt(p.answer)}</div></article>`).join('');
+}
+function generate(){let selected=$('operation').value;let ops=selected==='todas'?['suma','resta','multiplicacion','division']:[selected];let count=Number($('count').value);problems=Array.from({length:count},(_,i)=>{let p=makeProblem(ops[i%ops.length],$('wordProblems').checked);if($('showAnswers').checked)p.revealed=true;return p});$('message').textContent='¡Ficha lista! Intenta resolver antes de consultar las respuestas.';render()}
+$('up').addEventListener('click',()=>{level=Math.min(10,level+1);generate()});
+$('down').addEventListener('click',()=>{level=Math.max(1,level-1);generate()});
+$('generate').addEventListener('click',generate);
+$('solve').addEventListener('click',()=>{problems.forEach(p=>p.revealed=true);$('message').textContent='¡Respuestas mostradas! Revisa tus procedimientos.';render()});
+$('clear').addEventListener('click',()=>{problems.forEach(p=>p.revealed=false);$('message').textContent='Respuestas ocultas. ¡Inténtalo de nuevo!';render()});
+$('print').addEventListener('click',()=>window.print());
+$('operation').addEventListener('change',generate);$('count').addEventListener('change',generate);
+$('wordProblems').addEventListener('change',generate);$('showAnswers').addEventListener('change',generate);
+generate();
+</script>
+</body>
+</html>
