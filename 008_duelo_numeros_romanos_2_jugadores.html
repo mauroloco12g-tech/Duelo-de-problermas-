@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Duelo Romano: 2 jugadores</title>
+<style>
+:root{--ink:#20234a;--pink:#ff4f9a;--blue:#3478f6;--yellow:#ffcf4a;--green:#17b978;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:"Trebuchet MS",Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#7ce7ff,#d6c2ff 48%,#ffd0e6);padding:18px}
+main{max-width:1050px;margin:auto;background:#ffffffed;border:5px solid white;border-radius:28px;padding:clamp(16px,3vw,30px);box-shadow:0 16px 45px #363b7850}
+header{text-align:center}h1{font-size:clamp(2rem,5vw,3.4rem);margin:0;color:#f33e8b;text-shadow:2px 3px #ffe36e}header p{font-size:1.1rem;margin:8px 0 20px}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:14px}.player{padding:16px;border-radius:20px;text-align:center;border:3px solid transparent}.p1{background:#e5f0ff;border-color:#3478f6}.p2{background:#ffe6f2;border-color:#ff4f9a}.player.active{box-shadow:0 0 0 5px #ffcf4a;transform:translateY(-2px)}.player h2{margin:0 0 8px}.score{font-size:2.5rem;font-weight:900}.turn{font-weight:bold;min-height:22px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;margin:18px 0}.controls label{font-weight:bold}.controls select,.controls input{font:inherit;padding:10px;border:2px solid #c9c9e8;border-radius:12px;background:white}
+button{font:inherit;font-weight:800;border:0;border-radius:13px;padding:12px 17px;cursor:pointer;transition:.12s;box-shadow:0 4px #0002}button:hover{filter:brightness(1.04);transform:translateY(-1px)}button:active{transform:translateY(3px);box-shadow:none}.blue{background:var(--blue);color:white}.pink{background:var(--pink);color:white}.yellow{background:var(--yellow);color:#3b3152}.green{background:var(--green);color:white}.gray{background:#e9e9f5;color:#333}
+.game{background:#f3faff;border:3px dashed #78c9ee;border-radius:24px;padding:clamp(16px,3vw,28px);text-align:center}.round{font-weight:bold;color:#575a8b}.instruction{font-size:clamp(1.2rem,3vw,1.7rem);font-weight:bold;margin:12px 0}.challenge{font-size:clamp(3rem,10vw,6rem);font-weight:900;color:#7b4ce0;margin:10px 0;overflow-wrap:anywhere}.answerrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.answerrow input{font-size:1.5rem;text-align:center;width:min(330px,100%);padding:13px;border:3px solid #b9b8ee;border-radius:14px;text-transform:uppercase}.feedback{font-size:1.2rem;font-weight:bold;min-height:32px;margin:14px 0}.hint{background:#fff5c9;padding:12px;border-radius:14px;margin-top:15px;display:none;text-align:left}.bottom{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:17px}.rules{margin-top:18px;padding:15px;border-radius:18px;background:#f7f0ff;display:none}.rules-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rules-grid div{background:white;padding:9px;border-radius:10px;text-align:center;font-weight:bold}.small{font-size:.92rem;color:#5c5d7b}
+@media(max-width:600px){.players{grid-template-columns:1fr}.rules-grid{grid-template-columns:repeat(2,1fr)}}
+@media print{body{background:white;padding:0}main{box-shadow:none;border:0}.controls,.bottom,.answerrow button{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>🏛️ Duelo Romano ⚔️</h1><p>¡Dos jugadores, retos romanos y una sola corona!</p></header>
+<section class="players">
+ <div id="card1" class="player p1 active"><h2>🔵 Jugador 1</h2><div class="score" id="score1">0</div><div class="turn" id="turn1">¡Te toca!</div></div>
+ <div id="card2" class="player p2"><h2>💗 Jugador 2</h2><div class="score" id="score2">0</div><div class="turn" id="turn2">Prepárate</div></div>
+</section>
+<div class="controls">
+ <label for="level">Dificultad:</label><select id="level"><option value="10">Nivel 1 · hasta 10</option><option value="50">Nivel 2 · hasta 50</option><option value="100" selected>Nivel 3 · hasta 100</option><option value="500">Nivel 4 · hasta 500</option><option value="1000">Nivel 5 · hasta 1000</option><option value="3000">Nivel 6 · hasta 3000</option></select>
+ <label for="goal">Meta de puntos:</label><select id="goal"><option value="50">50</option><option value="100" selected>100</option><option value="200">200</option><option value="300">300</option></select>
+ <button class="yellow" onclick="newGame()">🔄 Nueva partida</button>
+</div>
+<section class="game">
+ <div class="round" id="round">RONDA 1 · JUGADOR 1</div>
+ <div class="instruction" id="instruction">Convierte este número romano a número natural:</div>
+ <div class="challenge" id="challenge">XIV</div>
+ <form id="answerForm" class="answerrow"><input id="answer" autocomplete="off" placeholder="Escribe tu respuesta" aria-label="Respuesta"><button class="green" type="submit">¡Responder! 🎯</button></form>
+ <div class="feedback" id="feedback" aria-live="polite"></div>
+ <button class="yellow" onclick="showHint()">💡 Pista</button>
+ <div class="hint" id="hint"></div>
+</section>
+<div class="bottom">
+ <button class="blue" onclick="skipQuestion()">⏭️ Pasar reto</button>
+ <button class="pink" onclick="toggleGuide()">📚 Tabla de ayuda</button>
+ <button class="gray" onclick="changeFont(-1)">A− Texto</button><button class="gray" onclick="changeFont(1)">A+ Texto</button>
+ <button class="gray" onclick="window.print()">🖨️ Imprimir</button>
+</div>
+<section class="rules" id="rules"><h3>📚 Valores romanos básicos</h3><div class="rules-grid"><div>I = 1</div><div>V = 5</div><div>X = 10</div><div>L = 50</div><div>C = 100</div><div>D = 500</div><div>M = 1000</div><div>IV = 4 · IX = 9</div><div>XL = 40 · XC = 90</div><div>CD = 400 · CM = 900</div><div>VI = 6 · XII = 12</div><div>XX = 20 · LX = 60</div></div><p class="small">Recuerda: I, X, C y M pueden repetirse hasta tres veces seguidas. V, L y D no se repiten. Una cifra menor antes de una mayor resta; después, suma.</p></section>
+<p class="small" style="text-align:center;margin:18px 0 0">Reglas: respuesta correcta = 10 × nivel puntos. Si fallas, el otro jugador toma el turno. ¡Gana quien alcance la meta!</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let scores=[0,0],player=0,round=1,question={},locked=false,fontSize=1,gameOver=false;
+const vals=[["M",1000],["CM",900],["D",500],["CD",400],["C",100],["XC",90],["L",50],["XL",40],["X",10],["IX",9],["V",5],["IV",4],["I",1]];
+function toRoman(n){let s="";for(const [r,v] of vals){while(n>=v){s+=r;n-=v}}return s}
+function fromRoman(s){const map={I:1,V:5,X:10,L:50,C:100,D:500,M:1000};let total=0;for(let i=0;i<s.length;i++){let v=map[s[i]];if(!v)return NaN;total+=(i+1<s.length&&v<map[s[i+1]])?-v:v}return total}
+function makeQuestion(){if(gameOver)return;locked=false;$("answer").disabled=false;$("answer").value="";$("feedback").textContent="";$("feedback").style.color="";$("hint").style.display="none";$("hint").textContent="";
+let max=Number($("level").value),n=1+Math.floor(Math.random()*max),type=Math.random()<.5?"toNumber":"toRoman";
+question={n,roman:toRoman(n),type};
+$("instruction").textContent=type==="toNumber"?"Convierte este número romano a número natural:":"Escribe en números romanos este número:";
+$("challenge").textContent=type==="toNumber"?question.roman:n;
+$("answer").placeholder=type==="toNumber"?"Ejemplo: 24":"Ejemplo: XXIV";
+$("round").textContent=`RONDA ${round} · JUGADOR ${player+1}`;$("answer").focus();updatePlayers()}
+function updatePlayers(){for(let i=0;i<2;i++){$("score"+(i+1)).textContent=scores[i];$("card"+(i+1)).classList.toggle("active",i===player);$("turn"+(i+1)).textContent=gameOver?(scores[i]>=Number($("goal").value)?"🏆 ¡Ganador!":"Partida terminada"):(i===player?"¡Te toca!":"Prepárate")}}
+function checkAnswer(e){if(e)e.preventDefault();if(locked||gameOver)return;let raw=$("answer").value.trim().toUpperCase();if(!raw){$("feedback").textContent="✍️ Escribe una respuesta primero.";return}
+let correct=question.type==="toNumber"?/^\d+$/.test(raw)&&Number(raw)===question.n:raw===question.roman;
+if(correct){locked=true;let pts=10*(1+[10,50,100,500,1000,3000].indexOf(Number($("level").value)));scores[player]+=pts;$("feedback").textContent=`🎉 ¡Correcto! +${pts} puntos para Jugador ${player+1}.`;$("feedback").style.color="#078854";$("answer").disabled=true;updatePlayers();if(scores[player]>=Number($("goal").value)){gameOver=true;$("round").textContent=`🏆 ¡GANA EL JUGADOR ${player+1}!`;$("feedback").textContent+=` ¡Alcanzaste la meta de ${$("goal").value} puntos!`;updatePlayers();return}setTimeout(()=>{player=1-player;round++;makeQuestion()},1100)}
+else{$("feedback").textContent="❌ ¡Casi! La respuesta correcta era "+(question.type==="toNumber"?question.n:question.roman)+". Cambia el turno.";$("feedback").style.color="#d52f68";locked=true;$("answer").disabled=true;setTimeout(()=>{player=1-player;round++;makeQuestion()},1600)}}
+function showHint(){if(gameOver)return;let s=question.roman;$("hint").style.display="block";$("hint").textContent=question.type==="toNumber"?`Pista: ${[...s].map(c=>c+"="+({I:1,V:5,X:10,L:50,C:100,D:500,M:1000}[c])).join(" · ")}. Recuerda revisar si algún símbolo resta.`:`Pista: I=1, V=5, X=10, L=50, C=100, D=500, M=1000. El número que debes convertir está formado con estos valores.`}
+function skipQuestion(){if(gameOver)return;player=1-player;round++;makeQuestion()}
+function newGame(){scores=[0,0];player=0;round=1;gameOver=false;makeQuestion()}
+function toggleGuide(){$("rules").style.display=$("rules").style.display==="block"?"none":"block"}
+function changeFont(d){fontSize=Math.max(.8,Math.min(1.5,fontSize+d*.1));$("challenge").style.fontSize=`${6*fontSize}rem`;$("instruction").style.fontSize=`${1.7*fontSize}rem`}
+$("answerForm").addEventListener("submit",checkAnswer);$("level").addEventListener("change",()=>{if(!gameOver)makeQuestion()});makeQuestion();
+</script>
+</body></html>
