@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Generador de operaciones</title>
+<style>
+:root{--ink:#1d1d1f;--muted:#6b6b70;--accent:#2563eb;--bg:#eef0f4;--paper:#fff;--line:#c9cdd6;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f2f2f4;--muted:#a0a0a8;--bg:#1b1c1f;--paper:#26272b;--line:#44464d}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:16px}
+.controls{max-width:8.5in;margin:0 auto 8px;padding:14px;background:var(--paper);border-radius:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lbl{font-size:14px;color:var(--muted)}
+.num{min-width:36px;text-align:center;font-weight:700;font-size:18px}
+button{font:inherit;font-size:15px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button:hover{filter:brightness(.97)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary,button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.round{width:36px;padding:6px 0;font-size:18px;font-weight:700}
+.msg{max-width:8.5in;margin:0 auto 10px;color:#0a6b2e;font-size:14px;min-height:18px;font-weight:600}
+.sheet{width:8.5in;height:11in;margin:0 auto;padding:.5in;background:#fff;color:#111;box-shadow:0 4px 18px rgba(0,0,0,.15);display:flex;flex-direction:column;overflow:hidden}
+.head{height:1.25in;flex:none}
+.head h1{margin:0;font-size:24pt;font-weight:800}
+.head p{margin:4px 0 14px;font-size:11pt;color:#555}
+.fields{display:flex;justify-content:space-between;font-size:11pt;gap:24px}
+.fields span{flex:1;border-bottom:1px solid #111;padding-bottom:2px}
+.fields span:last-child{flex:.6}
+.grid{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:.1in .3in;margin-top:.15in;min-height:0}
+.m{position:relative;height:100%;display:flex;justify-content:center;align-items:center;min-width:0}
+.idx{position:absolute;top:-2px;left:-2px;font-size:8pt;color:#888}
+/* suma, resta, multiplicación */
+.mt{border-collapse:collapse;font-variant-numeric:tabular-nums}
+.mt td{border:1px solid #666;width:var(--bx,.3in);height:var(--bx,.3in);min-width:var(--bx,.3in);text-align:center;font-size:var(--fs,16pt);font-weight:700;padding:0;line-height:1}
+.mt td.op{border:none;color:#d62828;width:calc(var(--bx,.3in)*.8);min-width:0}
+.mt tr.sepb td{border-bottom:2px solid #d62828}
+.mt tr.sep td{border-top:2px solid #111}
+.mt td.ok{color:#0a6b2e}
+/* división (casita) */
+.cas{position:relative;width:100%;height:100%;display:grid;grid-template-columns:.55fr 1fr;grid-template-rows:auto auto 1fr;font-size:17pt;align-items:start;font-weight:700}
+.dvs{grid-column:1;grid-row:2;border-right:2px solid #111;padding:2px 10px 0 0;text-align:right;min-height:1.6em}
+.dvd{grid-column:2;grid-row:2;border-top:2px solid #111;padding:2px 0 0 10px;text-align:left}
+.co{grid-column:2;grid-row:1;align-self:end;padding:0 0 2px 10px;color:#0a6b2e;min-height:1.4em}
+.work{grid-column:2;grid-row:3;margin-top:6px;min-height:0;background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(.32in - 1px),#d6d9de calc(.32in - 1px),#d6d9de .32in)}
+@media print{
+  @page{size:letter;margin:0}
+  body{background:#fff;padding:0;min-height:0}
+  .controls,.msg{display:none}
+  .sheet{box-shadow:none;margin:0;width:8.5in;height:11in}
+}
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <div class="group" id="ops">
+    <button class="opb" data-op="+">Sumas</button>
+    <button class="opb" data-op="−">Restas</button>
+    <button class="opb" data-op="×">Multiplicaciones</button>
+    <button class="opb" data-op="÷">Divisiones</button>
+  </div>
+  <div class="group">
+    <span class="lbl">Nivel</span>
+    <button class="round" id="lvDown" title="Bajar nivel">−</button>
+    <span class="num" id="lvl">1</span>
+    <button class="round" id="lvUp" title="Subir nivel">+</button>
+  </div>
+  <div class="group">
+    <button id="regen">Nuevos ejercicios</button>
+    <button id="noZero">Sin ceros</button>
+    <button id="toggleAns">Resolver</button>
+    <button id="savePage">Guardar</button>
+    <button id="loadPage">Cargar guardada</button>
+    <button class="primary" id="save">Imprimir</button>
+  </div>
+</div>
+<div class="msg" id="msg"></div>
+
+<div class="sheet">
+  <div class="head">
+    <h1 id="title"></h1>
+    <p id="desc"></p>
+    <div class="fields"><span>Nombre:</span><span>Fecha:</span></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</div>
+
+<script>
+const OPS = {
+  "+": { name:"Sumas", desc:["2 cifras + 1 cifra","2 cifras + 2 cifras","3 cifras + 2 cifras","3 cifras + 3 cifras"],
+         r:[[[11,99],[2,9]],[[11,99],[11,99]],[[100,999],[2,9]],[[100,999],[100,999]]] },
+  "−": { name:"Restas", desc:["2 cifras − 1 cifra","2 cifras − 2 cifras","3 cifras − 2 cifras","3 cifras − 3 cifras"],
+         r:[[[11,99],[2,9]],[[11,99],[11,99]],[[100,999],[2,9]],[[100,999],[100,999]]] },
+  "×": { name:"Multiplicaciones", desc:["2 cifras × 1 cifra","2 cifras × 2 cifras","3 cifras × 1 cifra","3 cifras × 2 cifras"],
+         r:[[[11,99],[2,9]],[[11,99],[11,99]],[[100,999],[2,9]],[[100,999],[11,99]]] },
+  "÷": { name:"Divisiones", desc:["Divisor de 1 cifra, cociente de 1 cifra, exactas","Divisor de 1 cifra, cociente de 2 cifras, exactas","Divisor de 2 cifras, dividendo de 3 cifras, con residuo","Divisor de 2 cifras, dividendo de 4 cifras, con residuo"] }
+};
+// Niveles 5 a 8
+OPS["+"].desc.push("4 cifras + 3 cifras","4 cifras + 4 cifras","5 cifras + 4 cifras","5 cifras + 5 cifras");
+OPS["+"].r.push([[1000,9999],[100,999]],[[1000,9999],[1000,9999]],[[10000,99999],[1000,9999]],[[10000,99999],[10000,99999]]);
+OPS["−"].desc.push("4 cifras − 3 cifras","4 cifras − 4 cifras","5 cifras − 4 cifras","5 cifras − 5 cifras");
+OPS["−"].r.push([[1000,9999],[100,999]],[[1000,9999],[1000,9999]],[[10000,99999],[1000,9999]],[[10000,99999],[10000,99999]]);
+OPS["×"].desc.push("4 cifras × 1 cifra","4 cifras × 2 cifras","5 cifras × 1 cifra","5 cifras × 2 cifras");
+OPS["×"].r.push([[1000,9999],[2,9]],[[1000,9999],[11,99]],[[10000,99999],[2,9]],[[10000,99999],[11,99]]);
+OPS["÷"].desc.push("Divisor de 2 cifras, dividendo de 5 cifras, con residuo","Divisor de 3 cifras, dividendo de 5 cifras, con residuo","Divisor de 3 cifras, dividendo de 6 cifras, con residuo","Divisor de 4 cifras, dividendo de 6 cifras, con residuo");
+const COUNT = 10;
+const st = { op:"+", level:1, showAns:false, noZero:false, items:[] };
+
+function R(min,max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function showMsg(t){
+  const m = document.getElementById("msg");
+  m.textContent = t; clearTimeout(showMsg.t);
+  showMsg.t = setTimeout(()=>{ m.textContent=""; }, 2500);
+}
+
+// ---------- generación ----------
+function build(op, L){
+  if (op === "÷"){
+    let d, q, a, r = 0;
+    if (L===0){ d=R(2,9); q=R(2,9); a=d*q; }
+    else if (L===1){ d=R(2,9); q=R(10,99); a=d*q; }
+    else if (L===2){ d=R(11,39); a=R(100,999); q=Math.floor(a/d); r=a%d; }
+    else if (L===3){ d=R(12,99); a=R(1000,9999); q=Math.floor(a/d); r=a%d; }
+    else if (L===4){ d=R(12,99); a=R(10000,99999); q=Math.floor(a/d); r=a%d; }
+    else if (L===5){ d=R(100,999); a=R(10000,99999); q=Math.floor(a/d); r=a%d; }
+    else if (L===6){ d=R(100,999); a=R(100000,999999); q=Math.floor(a/d); r=a%d; }
+    else { d=R(1000,9999); a=R(100000,999999); q=Math.floor(a/d); r=a%d; }
+    return { op, a, b:d, res:String(q), r };
+  }
+  const [ra, rb] = OPS[op].r[L];
+  let a = R(ra[0],ra[1]), b = R(rb[0],rb[1]);
+  if (op === "−" && a < b) [a,b] = [b,a];
+  const res = op==="+" ? a+b : op==="−" ? a-b : a*b;
+  return { op, a, b, res:String(res), r:0 };
+}
+function make(op, L){
+  let it, g = 0;
+  do { it = build(op, L); }
+  while (st.noZero && g++ < 500 && (String(it.a).includes("0") || String(it.b).includes("0")));
+  return it;
+}
+function generate(){
+  const seen = new Set(), items = [];
+  let guard = 0;
+  while (items.length < COUNT && guard++ < 5000){
+    const it = make(st.op, st.level-1);
+    const key = it.a+"/"+it.b;
+    if (seen.has(key)) continue;
+    seen.add(key); items.push(it);
+  }
+  st.items = items;
+}
+
+// ---------- suma, resta, multiplicación ----------
+function spec(it){
+  const a = String(it.a), b = String(it.b), s = OPS[it.op].name;
+  const sym = it.op;
+  let rows = [{ t:a }, { t:b, sym, cls:"sepb" }];
+  if (it.op === "×" && b.length > 1){
+    b.split("").reverse().forEach((d,i)=> rows.push({ t:String(it.a*Number(d))+"0".repeat(i), blank:true }));
+  }
+  rows.push({ t:String(it.res), blank:true, ans:true, cls:"sep" });
+  const W = Math.max(a.length, b.length+1, ...rows.map(r=>r.t.length));
+  return { W, rows };
+}
+function rowHtml(W, row, fill){
+  const txt = row.blank && !fill ? null : row.t;
+  const n = row.t.length, s0 = W - n;
+  const cells = Array(W).fill("");
+  for (let i=0;i<n;i++) cells[s0+i] = txt==null ? "" : txt[i];
+  let h = `<tr class="${row.cls||""}">`;
+  for (let c=0;c<W;c++){
+    if (row.sym && c===s0-1) h += `<td class="op">${row.sym}</td>`;
+    else h += `<td class="${row.ans && fill && cells[c] ? "ok" : ""}">${cells[c]}</td>`;
+  }
+  return h + "</tr>";
+}
+
+// ---------- división (casita) ----------
+function casita(it, fill){
+  const ans = fill ? (it.r ? `${it.res} R ${it.r}` : it.res) : "";
+  return `<div class="cas">
+      <div class="co">${ans}</div>
+      <div class="dvs">${it.b}</div>
+      <div class="dvd">${it.a}</div>
+      <div class="work"></div>
+    </div>`;
+}
+
+function render(){
+  const isDiv = st.op === "÷";
+  let bx = 0.3, fs = 16;
+  if (!isDiv){
+    const specs = st.items.map(spec);
+    const W = Math.max(...specs.map(s=>s.W)), Rn = Math.max(...specs.map(s=>s.rows.length));
+    bx = Math.min(0.3, 1.45/Rn, 3.0/W);
+    fs = bx/0.3*16;
+  }
+  const sheet = document.querySelector(".sheet");
+  sheet.style.setProperty("--bx", bx.toFixed(3)+"in");
+  sheet.style.setProperty("--fs", fs.toFixed(1)+"pt");
+
+  document.getElementById("title").textContent = `${OPS[st.op].name} · Nivel ${st.level}`;
+  document.getElementById("desc").textContent = OPS[st.op].desc[st.level-1];
+  document.getElementById("lvl").textContent = st.level;
+  document.getElementById("lvDown").disabled = st.level<=1;
+  document.getElementById("lvUp").disabled = st.level>=8;
+  document.getElementById("toggleAns").textContent = st.showAns ? "Ocultar resolución" : "Resolver";
+  document.getElementById("noZero").textContent = st.noZero ? "Permitir ceros" : "Sin ceros";
+  document.querySelectorAll(".opb").forEach(b=>b.classList.toggle("on", b.dataset.op===st.op));
+
+  const W = isDiv ? 0 : Math.max(...st.items.map(it=>spec(it).W));
+  document.getElementById("grid").innerHTML = st.items.map((it,i)=>{
+    const body = isDiv ? casita(it, st.showAns)
+      : `<table class="mt">${spec(it).rows.map(r=>rowHtml(W, r, st.showAns)).join("")}</table>`;
+    return `<div class="m"><span class="idx">${i+1}</span>${body}</div>`;
+  }).join("");
+}
+
+function regenerate(){ generate(); render(); saveCfg(); }
+function saveCfg(){
+  try{ localStorage.setItem("operaciones-cfg", JSON.stringify({op:st.op,level:st.level,showAns:st.showAns,noZero:st.noZero})); }catch(e){}
+}
+function loadCfg(){
+  try{
+    const s = JSON.parse(localStorage.getItem("operaciones-cfg")||"{}");
+    if (s.op in OPS) st.op = s.op;
+    if (s.level>=1 && s.level<=8) st.level = s.level;
+    if (typeof s.showAns === "boolean") st.showAns = s.showAns;
+    if (typeof s.noZero === "boolean") st.noZero = s.noZero;
+  }catch(e){}
+}
+
+document.querySelectorAll(".opb").forEach(b=>b.onclick = ()=>{ st.op = b.dataset.op; regenerate(); });
+document.getElementById("lvUp").onclick = ()=>{ if(st.level<8){ st.level++; regenerate(); } };
+document.getElementById("lvDown").onclick = ()=>{ if(st.level>1){ st.level--; regenerate(); } };
+document.getElementById("regen").onclick = regenerate;
+document.getElementById("noZero").onclick = ()=>{ st.noZero = !st.noZero; regenerate(); };
+document.getElementById("toggleAns").onclick = ()=>{ st.showAns = !st.showAns; render(); saveCfg(); };
+document.getElementById("save").onclick = ()=>{ window.print(); };
+document.getElementById("savePage").onclick = ()=>{
+  try{ localStorage.setItem("operaciones-hoja", JSON.stringify({op:st.op, level:st.level, items:st.items})); showMsg("Hoja guardada ✓"); }
+  catch(e){ showMsg("No se pudo guardar en este navegador"); }
+};
+document.getElementById("loadPage").onclick = ()=>{
+  try{
+    const d = JSON.parse(localStorage.getItem("operaciones-hoja")||"null");
+    if (!d || !d.items){ showMsg("No hay hoja guardada"); return; }
+    st.op = d.op; st.level = d.level; st.items = d.items; render(); saveCfg(); showMsg("Hoja cargada ✓");
+  }catch(e){ showMsg("No se pudo cargar la hoja"); }
+};
+
+loadCfg();
+regenerate();
+</script>
+</body>
+</html>
