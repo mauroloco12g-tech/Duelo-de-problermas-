@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Memoria Neón</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#07050f;color:#eaf6ff;font-family:"Segoe UI",system-ui,sans-serif;overflow-x:hidden}
+.bg{position:fixed;inset:-20%;z-index:0;background:
+  radial-gradient(circle at 20% 30%,rgba(255,46,136,.28),transparent 40%),
+  radial-gradient(circle at 80% 20%,rgba(0,240,255,.25),transparent 40%),
+  radial-gradient(circle at 50% 90%,rgba(123,47,255,.3),transparent 45%);
+  animation:drift 18s ease-in-out infinite alternate;filter:blur(20px)}
+@keyframes drift{to{transform:translate(4%,-3%) rotate(6deg) scale(1.05)}}
+main,header,.bar{position:relative;z-index:1}
+header{text-align:center;padding:22px 16px 6px}
+h1{margin:0;font-size:clamp(26px,5vw,44px);letter-spacing:.3em;font-weight:900;
+  background:linear-gradient(90deg,#ff2e88,#ffe600,#39ff14,#00f0ff,#7b2fff);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 0 16px rgba(0,240,255,.45))}
+.tabs{display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.tab{padding:9px 18px;border-radius:999px;border:1px solid rgba(0,240,255,.4);background:rgba(255,255,255,.05);color:#eaf6ff;font:inherit;cursor:pointer;transition:.2s}
+.tab.on{background:linear-gradient(90deg,#ff2e88,#7b2fff);border-color:transparent;box-shadow:0 0 18px rgba(255,46,136,.5)}
+.hud{display:flex;justify-content:center;align-items:center;gap:18px;flex-wrap:wrap;margin:14px 0 4px}
+.lvbox{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:8px 12px;backdrop-filter:blur(8px)}
+.lvbox button{width:40px;height:40px;border-radius:12px;border:1px solid #00f0ff;background:rgba(0,240,255,.1);color:#fff;font-size:18px;cursor:pointer}
+.lvbox button:hover{box-shadow:0 0 14px rgba(0,240,255,.6)}
+.lvbox button:disabled{opacity:.35;cursor:not-allowed}
+.lvnum{text-align:center;min-width:90px}
+.lvnum small{display:block;font-size:11px;letter-spacing:.2em;color:#9be7ff}
+.lvnum b{font-size:34px;background:linear-gradient(#fff,#00f0ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat{font-size:14px;color:#9be7ff;background:rgba(255,255,255,.05);padding:8px 14px;border-radius:14px}
+.stat b{color:#fff}
+#stage{position:relative;width:min(340px,80vw);height:min(340px,80vw);margin:18px auto 8px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.12),rgba(255,255,255,.02) 60%);
+  border:2px solid rgba(0,240,255,.35);box-shadow:0 0 40px rgba(0,240,255,.25),inset 0 0 40px rgba(123,47,255,.25)}
+#stage.pulse{animation:pulse .9s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 70px rgba(255,46,136,.5),inset 0 0 50px rgba(0,240,255,.3)}}
+#display{font-weight:900;font-size:clamp(90px,18vw,150px);text-shadow:0 0 24px currentColor;transition:.15s;word-break:break-word;text-align:center;padding:10px}
+#display.word{font-size:clamp(34px,7vw,56px)}
+#display.swatch{width:70%;height:70%;border-radius:50%;box-shadow:0 0 60px currentColor}
+#status{text-align:center;min-height:26px;margin:10px 0;color:#9be7ff;font-size:17px}
+#board{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:720px;margin:0 auto;padding:0 12px;min-height:60px}
+.tile{width:84px;height:84px;border-radius:22px;border:none;cursor:pointer;transition:transform .12s;box-shadow:0 0 22px currentColor}
+.tile:hover{transform:translateY(-4px) scale(1.04)}
+.chip{padding:12px 18px;border-radius:14px;border:1px solid rgba(0,240,255,.45);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:17px;cursor:pointer;transition:.15s}
+.chip:hover{background:rgba(0,240,255,.18);box-shadow:0 0 14px rgba(0,240,255,.5)}
+.key{width:72px;height:60px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:#fff;font:inherit;font-size:22px;font-weight:700;cursor:pointer}
+.key:hover{background:rgba(255,46,136,.25)}
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+.bar{display:flex;justify-content:center;gap:12px;padding:16px 12px 40px;flex-wrap:wrap}
+.btn{padding:14px 28px;border-radius:14px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;cursor:pointer}
+.btn.go{background:linear-gradient(90deg,#39ff14,#00f0ff);color:#06101a;border:none;font-weight:800;box-shadow:0 0 20px rgba(57,255,20,.45)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.spark{position:fixed;top:-20px;width:10px;height:14px;border-radius:3px;z-index:5;pointer-events:none;animation:fall 1.6s linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<header>
+  <h1>MEMORIA</h1>
+  <div class="tabs">
+    <button class="tab" data-mode="colores">Colores</button>
+    <button class="tab" data-mode="numeros">Números</button>
+    <button class="tab" data-mode="palabras">Palabras</button>
+  </div>
+</header>
+
+<main>
+  <div class="hud">
+    <div class="lvbox">
+      <button id="down" title="Bajar dificultad">▼</button>
+      <div class="lvnum"><small>NIVEL</small><b id="lv">1</b></div>
+      <button id="up" title="Subir dificultad">▲</button>
+    </div>
+    <div class="stat">Récord <b id="best">1</b></div>
+    <div class="stat">Racha <b id="streak">0</b></div>
+    <div class="stat">Elementos <b id="len">3</b></div>
+  </div>
+
+  <div id="stage"><div id="display">?</div></div>
+  <div id="status">Elige un modo y pulsa Empezar</div>
+  <div id="board"></div>
+</main>
+
+<div class="bar">
+  <button class="btn go" id="start">Empezar</button>
+  <button class="btn" id="replay">🔁 Repetir secuencia</button>
+</div>
+<div id="fx"></div>
+
+<script>
+const COLORS = ["#ff2e88","#00f0ff","#39ff14","#ffe600","#7b2fff","#ff9f1c","#ff5e5e","#00ffa3"];
+const WORDS = ["casa","perro","gato","árbol","río","libro","mesa","silla","sol","luna","flor","pan","agua","nube","lápiz","puerta","coche","tren","playa","monte","caja","reloj","pluma","vaso","plato","manzana","pájaro","zapato","cielo","mar","piedra","nieve","camino","ventana","bosque","jardín","cuchara","globo","tambor","guitarra","sombrero"];
+const MAXL = 14;
+
+let mode = "colores", level = 1, phase = "idle", seq = [], input = [], timers = [], streak = 0;
+let best = JSON.parse(localStorage.getItem("memoria-best")||"null") || {colores:1,numeros:1,palabras:1};
+const $ = id => document.getElementById(id);
+const display = $("display"), board = $("board"), stage = $("stage");
+
+const lengthFor = l => Math.min(MAXL, l + 2);
+const showMs = () => Math.max(420, 950 - level*45);
+const shuffle = a => [...a].sort(()=>Math.random()-.5);
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+function clearT(){ timers.forEach(clearTimeout); timers = []; }
+
+// ---------- sonido ----------
+let ctx = null;
+function beep(f, d=.12){
+  try{
+    ctx = ctx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = f; g.gain.value = .06;
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + d);
+  }catch(e){}
+}
+
+// ---------- confeti ----------
+function confetti(){
+  const fx = $("fx");
+  for (let i=0;i<40;i++){
+    const s = document.createElement("span");
+    s.className = "spark";
+    s.style.left = Math.random()*100 + "vw";
+    s.style.background = COLORS[i % COLORS.length];
+    s.style.animationDelay = (Math.random()*.3) + "s";
+    fx.appendChild(s); setTimeout(()=>s.remove(), 2000);
+  }
+}
+
+// ---------- vista ----------
+function setStatus(t){ $("status").textContent = t; }
+function showDisplay(v){
+  display.className = "";
+  if (mode==="colores"){ display.className="swatch"; display.textContent=""; display.style.background=v; display.style.color=v; }
+  else if (mode==="palabras"){ display.className="word"; display.textContent=v; display.style.background="none"; display.style.color="#fff"; }
+  else { display.textContent=v; display.style.background="none"; display.style.color="#fff"; }
+}
+function clearDisplay(){ display.textContent=""; display.className=""; display.style.background="none"; }
+
+function renderHud(){
+  $("lv").textContent = level;
+  $("best").textContent = best[mode];
+  $("streak").textContent = streak;
+  $("len").textContent = lengthFor(level);
+  $("down").disabled = level<=1;
+  $("up").disabled = level>=MAXL;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.mode===mode));
+}
+
+// ---------- secuencia ----------
+function newSeq(){
+  const n = lengthFor(level);
+  if (mode==="colores") seq = Array.from({length:n}, ()=> Math.floor(Math.random()*COLORS.length));
+  else if (mode==="numeros") seq = Array.from({length:n}, ()=> Math.floor(Math.random()*10));
+  else seq = shuffle(WORDS).slice(0, n);
+}
+
+function startRound(){
+  clearT(); newSeq(); input = []; phase = "show";
+  board.innerHTML = ""; stage.classList.add("pulse");
+  setStatus("Memoriza con atención…"); renderHud();
+  showSeq(0);
+}
+function showSeq(i){
+  if (phase!=="show") return;
+  if (i>=seq.length){ later(askInput, 350); return; }
+  const v = mode==="colores" ? COLORS[seq[i]] : mode==="numeros" ? String(seq[i]) : seq[i];
+  showDisplay(v);
+  if (mode==="colores") beep(300 + seq[i]*70, .18);
+  later(()=>{ clearDisplay(); later(()=>showSeq(i+1), 220); }, showMs());
+}
+
+function askInput(){
+  if (phase!=="show") return;
+  phase = "input"; clearDisplay(); stage.classList.remove("pulse");
+  board.innerHTML = "";
+  if (mode==="colores"){
+    setStatus("Toca los colores en el mismo orden");
+    COLORS.forEach((c,i)=>{
+      const b = document.createElement("button");
+      b.className="tile"; b.style.background=c; b.style.color=c;
+      b.onclick = ()=>tap(i); board.appendChild(b);
+    });
+  } else if (mode==="numeros"){
+    setStatus("Escribe los números en orden");
+    showTyped();
+    const kp = document.createElement("div"); kp.className="keypad";
+    [1,2,3,4,5,6,7,8,9,"⌫",0,"✓"].forEach(k=>{
+      const b = document.createElement("button"); b.className="key"; b.textContent=k;
+      b.onclick = ()=>{
+        if (k==="⌫"){ input.pop(); showTyped(); }
+        else if (k==="✓"){ }
+        else typeDigit(k);
+      };
+      kp.appendChild(b);
+    });
+    board.appendChild(kp);
+  } else {
+    setStatus("Toca las palabras en el orden que las viste");
+    const distract = shuffle(WORDS.filter(w=>!seq.includes(w))).slice(0, seq.length+3);
+    shuffle([...seq, ...distract]).forEach(w=>{
+      const b = document.createElement("button"); b.className="chip"; b.textContent=w;
+      b.onclick = ()=>tapWord(w, b); board.appendChild(b);
+    });
+  }
+}
+
+function showTyped(){
+  display.className = "";
+  display.style.background="none"; display.style.color="#fff";
+  display.textContent = input.length ? input.join(" ") : "_";
+  display.style.fontSize = "";
+}
+
+function tap(i){
+  if (phase!=="input") return;
+  if (i===seq[input.length]) {
+    input.push(i); beep(300 + i*70, .12);
+    flashTile(i);
+    if (input.length===seq.length) win();
+  } else lose();
+}
+function flashTile(i){
+  const t = board.children[i];
+  if (t){ t.style.transform="scale(1.2)"; setTimeout(()=>t.style.transform="",180); }
+}
+
+function typeDigit(d){
+  if (phase!=="input") return;
+  if (d===seq[input.length]){
+    input.push(d); beep(420 + d*30, .1);
+    showTyped();
+    if (input.length===seq.length) win();
+  } else { lose(); }
+}
+
+function tapWord(w, btn){
+  if (phase!=="input") return;
+  if (w===seq[input.length]){
+    input.push(w); btn.style.background="rgba(57,255,20,.35)"; btn.disabled = true;
+    beep(520, .1);
+    if (input.length===seq.length) win();
+  } else lose();
+}
+
+function win(){
+  phase = "won"; streak++;
+  if (level>best[mode]) best[mode] = level;
+  try{ localStorage.setItem("memoria-best", JSON.stringify(best)); }catch(e){}
+  setStatus("¡Perfecto! 🎉 Nivel " + (level<MAXL ? "sube" : "máximo") + " ↑");
+  if (level<MAXL) level++;
+  beep(880, .25); confetti();
+  renderHud();
+  later(startRound, 1400);
+}
+
+function lose(){
+  phase = "lost"; streak = 0;
+  stage.classList.remove("pulse");
+  stage.classList.add("shake"); setTimeout(()=>stage.classList.remove("shake"), 450);
+  beep(140, .35);
+  const expected = mode==="colores" ? seq.map(i=>"■") .join(" ") : seq.join(" ");
+  setStatus("Casi… era: " + (mode==="colores" ? "la secuencia de colores" : seq.join(" ")) + ". Baja un nivel y vuelve a intentar.");
+  if (level>1) level--;
+  renderHud();
+  board.innerHTML = "";
+  if (mode==="colores"){
+    seq.forEach(i=>{ const s=document.createElement("span"); s.className="tile"; s.style.background=COLORS[i]; s.style.color=COLORS[i]; s.style.width="56px"; s.style.height="56px"; board.appendChild(s); });
+  }
+  if (mode==="palabras" || mode==="numeros"){
+    seq.forEach(v=>{ const s=document.createElement("span"); s.className="chip"; s.textContent=v; board.appendChild(s); });
+  }
+  phase = "idle";
+  clearDisplay();
+  $("start").textContent = "Intentar de nuevo";
+}
+
+// ---------- controles ----------
+function setMode(m){
+  clearT(); mode = m; phase = "idle"; streak = 0;
+  board.innerHTML = ""; clearDisplay(); stage.classList.remove("pulse");
+  setStatus("Elige un modo y pulsa Empezar");
+  $("start").textContent = "Empezar";
+  renderHud();
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick = ()=>setMode(t.dataset.mode));
+$("up").onclick = ()=>{ if(level<MAXL && (phase==="idle"||phase==="won"||phase==="lost")){ level++; renderHud(); } };
+$("down").onclick = ()=>{ if(level>1 && (phase==="idle"||phase==="won"||phase==="lost")){ level--; renderHud(); } };
+$("start").onclick = ()=>{ if(phase==="show"||phase==="input") return; startRound(); };
+$("replay").onclick = ()=>{
+  if (!seq.length || phase==="show") return;
+  clearT(); phase="show"; input=[]; board.innerHTML=""; stage.classList.add("pulse");
+  setStatus("Otra vez, con atención…"); showSeq(0);
+};
+
+renderHud();
+</script>
+</body>
+</html>
