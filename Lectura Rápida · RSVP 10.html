@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entrenador de Lectura Rápida · Programa Pro</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+:root{
+  --bg:#0e1117;--panel:#161b24;--panel-2:#1c2330;--line:#2a3140;
+  --text:#e7eaf0;--muted:#8b94a7;--accent:#4f8cff;--accent-2:#3a70d9;
+  --pivot:#ff5b5f;--ok:#34c38f;--warn:#f5a623;--radius:14px;color-scheme:dark;
+  --word-size:50px;
+}
+:root[data-theme="light"]{
+  --bg:#f3f5f9;--panel:#ffffff;--panel-2:#f0f3f8;--line:#dfe4ec;
+  --text:#1a2030;--muted:#667085;--accent:#2f6fe4;--accent-2:#2559c4;
+  --pivot:#d93a40;--ok:#15976a;--warn:#d9820b;color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:background .2s,color .2s}
+
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.brand{display:flex;gap:10px;align-items:center;font-weight:700;font-size:17px}
+.logo{width:32px;height:32px;border-radius:9px;background:linear-gradient(135deg,var(--accent),var(--pivot));display:grid;place-items:center;color:#fff;font-size:16px}
+.nav-modes{display:flex;background:var(--panel-2);padding:4px;border-radius:10px;gap:4px;flex-wrap:wrap}
+.nav-btn{border:0;background:transparent;color:var(--muted);padding:7px 13px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600;font-size:13px;transition:.15s}
+.nav-btn.active{background:var(--accent);color:#fff}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.record-badge{font-size:12px;background:var(--panel-2);border:1px solid var(--line);padding:6px 10px;border-radius:99px;color:var(--muted)}
+.record-badge b{color:var(--ok)}
+
+main{display:grid;grid-template-columns:minmax(320px,410px) 1fr;gap:20px;padding:20px;max-width:1320px;margin:0 auto}
+main.single-col{grid-template-columns:1fr;max-width:980px}
+@media (max-width:940px){main{grid-template-columns:1fr}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tabs{display:flex;background:var(--panel-2);border-radius:10px;padding:4px;gap:4px;margin-bottom:14px}
+.tab{flex:1;border:0;background:transparent;color:var(--muted);padding:8px;border-radius:7px;cursor:pointer;font:inherit;font-weight:600;font-size:13px}
+.tab[aria-selected="true"]{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+textarea{width:100%;min-height:160px;resize:vertical;background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit;outline:none}
+textarea:focus{border-color:var(--accent)}
+.drop{display:grid;place-items:center;text-align:center;min-height:160px;border:2px dashed var(--line);border-radius:12px;padding:20px;cursor:pointer;background:var(--panel-2);transition:.2s}
+.drop:hover,.drop:focus-visible,.drop.over{border-color:var(--accent);outline:none}
+.drop input{display:none}
+.drop strong{display:block;font-size:15px;margin-bottom:4px}
+.drop small{color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:1px solid var(--line);background:var(--panel-2);color:var(--text);padding:8px 13px;border-radius:10px;cursor:pointer;font:inherit;font-weight:600;font-size:13px;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-2)}
+.btn.icon{width:42px;height:42px;padding:0;font-size:17px}
+.btn.sm{padding:6px 11px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* Configuración de entrenamiento */
+.train-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+@media (max-width:520px){.train-grid{grid-template-columns:1fr}}
+.ctrl-box{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px}
+.ctrl-box.full{grid-column:1 / -1}
+.ctrl-box label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;font-weight:600}
+.seg{display:flex;gap:4px;flex-wrap:wrap}
+.seg button{flex:1;min-width:86px;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:7px 6px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;transition:.12s}
+.seg button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Escenario principal */
+.stage-wrap{position:relative}
+.stage{position:relative;height:clamp(290px,46vh,360px);display:grid;place-items:center;background:var(--panel-2);border-radius:12px;overflow:hidden;border:1px solid var(--line);user-select:none}
+.tick{position:absolute;left:50%;width:2px;height:22px;background:var(--pivot);opacity:.65;transform:translateX(-50%);pointer-events:none;z-index:2}
+.tick.top{top:14px}.tick.bot{bottom:14px}
+.guide-box{position:absolute;width:90%;height:112px;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);pointer-events:none;opacity:.5;z-index:1}
+
+.word{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;width:100%;font-size:var(--word-size);font-weight:500;line-height:1.15;white-space:nowrap;padding:0 20px;z-index:3}
+.word.multi{display:flex;justify-content:center;gap:0.35em;text-align:center}
+.word.flash-slot{
+  position:absolute;left:50%;display:inline-flex;justify-content:center;align-items:center;
+  width:auto;max-width:88%;padding:10px 22px;border-radius:12px;
+  background:color-mix(in srgb,var(--panel) 92%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);
+  box-shadow:0 8px 24px rgba(0,0,0,.28);
+  overflow:hidden;text-overflow:ellipsis;
+}
+
+.para-grid-stage{
+  width:100%;height:100%;padding:22px 24px;
+  display:grid;grid-template-rows:repeat(5, 1fr);align-items:center;
+  overflow:hidden;z-index:3;
+}
+.para-row-slot{
+  position:relative;width:100%;height:100%;
+  display:flex;align-items:center;
+  border-bottom:1px dashed color-mix(in srgb,var(--line) 55%,transparent);
+}
+.para-row-slot:last-child{border-bottom:0}
+.para-single-word{
+  position:relative;font-size:clamp(24px,3.2vw,42px);font-weight:700;
+  color:var(--pivot);background:color-mix(in srgb,var(--pivot) 12%,var(--panel));
+  border:1px solid color-mix(in srgb,var(--pivot) 45%,transparent);
+  padding:4px 14px;border-radius:8px;white-space:nowrap;max-width:95%;
+  overflow:hidden;text-overflow:ellipsis;
+}
+
+.l{justify-self:end;text-align:right}
+.r{justify-self:start;text-align:left}
+.p{color:var(--pivot);font-weight:700}
+.ph{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:var(--muted);white-space:nowrap;text-align:center;z-index:3}
+.ramp-indicator{position:absolute;top:12px;right:14px;font-size:11px;background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn);border:1px solid var(--warn);padding:3px 9px;border-radius:99px;font-weight:600;z-index:10}
+
+/* Pantalla completa */
+.stage-wrap.is-fullscreen{
+  position:fixed;inset:0;width:100vw;height:100vh;z-index:9990;
+  background:var(--bg);display:flex;flex-direction:column;justify-content:space-between;padding:0;
+}
+.stage-wrap.is-fullscreen .stage{flex:1;height:100%;width:100%;border:0;border-radius:0;background:var(--bg)}
+.stage-wrap.is-fullscreen .word{font-size:clamp(42px,5.5vw,84px)}
+.stage-wrap.is-fullscreen .para-grid-stage{padding:32px 48px 92px;grid-template-rows:repeat(7, 1fr)}
+.stage-wrap.is-fullscreen .para-single-word{font-size:clamp(30px,3.8vw,52px)}
+
+.fs-hud{
+  display:none;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);
+  z-index:9995;background:color-mix(in srgb,var(--panel) 90%,transparent);
+  backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;
+  padding:10px 16px;gap:10px;align-items:center;box-shadow:0 12px 32px rgba(0,0,0,.45);
+  max-width:96vw;flex-wrap:wrap;justify-content:center;
+}
+.stage-wrap.is-fullscreen .fs-hud{display:flex}
+.fs-hud .fs-wpm{font-weight:700;font-variant-numeric:tabular-nums;min-width:86px;text-align:center;font-size:14px}
+
+.speed{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:18px}
+.wpm{min-width:140px;text-align:center}
+.wpm b{display:block;font-size:34px;font-variant-numeric:tabular-nums;line-height:1.1}
+.wpm span{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}
+input[type=range]{width:100%;margin-top:12px;accent-color:var(--accent)}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--muted);padding:5px 11px;border-radius:999px;cursor:pointer;font:inherit;font-size:12px}
+.chip[aria-pressed="true"]{color:var(--text);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+.controls{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:20px;flex-wrap:wrap}
+.play{width:62px;height:62px;font-size:20px}
+.progress{margin-top:20px}
+.bar{position:relative;height:8px;background:var(--panel-2);border-radius:99px;border:1px solid var(--line);cursor:pointer;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--accent),var(--ok));border-radius:99px;transition:width .15s linear}
+.meta{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:8px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+@media (max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:12px}
+.keys{margin-top:14px;color:var(--muted);font-size:12px;line-height:1.9;display:grid;grid-template-columns:1fr 1fr;gap:4px}
+kbd{font:11px ui-monospace,monospace;background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--muted)}
+
+/* Gimnasio y Progreso */
+.gym-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media (max-width:760px){.gym-grid{grid-template-columns:1fr}}
+.schulte-board{display:grid;gap:6px;aspect-ratio:1;max-width:340px;margin:14px auto;background:var(--panel-2);padding:10px;border-radius:12px;border:1px solid var(--line)}
+.schulte-cell{background:var(--panel);border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;font-size:22px;font-weight:700;cursor:pointer;user-select:none;transition:.1s}
+.schulte-cell:hover{border-color:var(--accent)}
+.schulte-cell.done{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok);border-color:var(--ok)}
+.schulte-cell.wrong{background:color-mix(in srgb,var(--pivot) 25%,transparent);border-color:var(--pivot)}
+.saccade-arena{position:relative;height:300px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;margin:14px 0;overflow:hidden}
+.saccade-dot{position:absolute;width:28px;height:28px;border-radius:50%;background:var(--pivot);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;transform:translate(-50%,-50%);transition:left .12s ease-out,top .12s ease-out;box-shadow:0 0 14px rgba(255,91,95,.5)}
+
+.log-table{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}
+.log-table th,.log-table td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left}
+.log-table th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;z-index:10000}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:#d93a40;color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">⚡</div>Lectura Rápida <span style="font-weight:400;color:var(--muted);font-size:14px">Programa Pro</span></div>
+  <nav class="nav-modes" aria-label="Modos de aplicación">
+    <button class="nav-btn active" data-view="reader">📖 Entrenador</button>
+    <button class="nav-btn" data-view="gym">👁️ Gimnasio Visual</button>
+    <button class="nav-btn" data-view="progress">📊 Progreso</button>
+  </nav>
+  <div class="header-right">
+    <button class="btn primary sm" id="fsHeaderBtn" title="Pantalla completa (F)">⛶ Pantalla completa</button>
+    <div class="record-badge">Récord: <b id="recWpm">300</b> ppm</div>
+    <button class="btn sm" id="themeBtn" aria-label="Cambiar tema">🌓 Tema</button>
+  </div>
+</header>
+
+<!-- VISTA 1: ENTRENADOR -->
+<main id="view-reader">
+  <section class="card" aria-labelledby="h-src">
+    <h2 id="h-src">1. Texto y Configuración</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="paste">Pegar / Ejemplos</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="file">Subir archivo</button>
+    </div>
+
+    <div id="pane-paste">
+      <textarea id="src" placeholder="Pega aquí tu artículo, capítulo o apuntes…"></textarea>
+      <div class="row">
+        <button class="btn primary" id="useText">Cargar texto</button>
+        <select id="sampleSelect" class="btn" aria-label="Elegir texto de práctica">
+          <option value="">Lecturas de práctica…</option>
+          <option value="0">Nivel 1: Fundamentos de lectura</option>
+          <option value="1">Nivel 2: Neurociencia y atención</option>
+          <option value="2">Nivel 3: Historia de la imprenta</option>
+        </select>
+        <button class="btn" id="clear">Limpiar</button>
+      </div>
+    </div>
+
+    <div id="pane-file" hidden>
+      <label class="drop" id="drop" tabindex="0">
+        <input type="file" id="file" accept=".pdf,.docx,.txt,.md,.csv,text/plain">
+        <div><strong>Arrastra un archivo aquí o haz clic</strong><small>PDF, DOCX, TXT, MD o CSV</small></div>
+      </label>
+      <p style="color:var(--muted);font-size:12px;margin:10px 0 0">Procesamiento 100% local y limpieza automática de formato.</p>
+    </div>
+
+    <div class="train-grid">
+      <div class="ctrl-box full">
+        <label>Patrón de Flasheo y Lectura</label>
+        <div class="seg" id="motionSeg">
+          <button class="active" data-val="center" title="Punto fijo centrado con ORP">Centro RSVP</button>
+          <button data-val="paragraph" title="Solo la palabra activa: arriba, izq a der, baja renglón">Párrafo (Renglón a Renglón)</button>
+          <button data-val="horizontal" title="Flasheo palabra por palabra de izquierda a derecha">Flasheo Horizontal</button>
+          <button data-val="vertical" title="Flasheo en el centro de arriba hacia abajo">Flasheo Vertical</button>
+        </div>
+      </div>
+
+      <div class="ctrl-box">
+        <label>Palabras por golpe</label>
+        <div class="seg" id="chunkSeg">
+          <button class="active" data-val="1">1</button>
+          <button data-val="2">2</button>
+          <button data-val="3">3</button>
+        </div>
+      </div>
+
+      <div class="ctrl-box">
+        <label>Ritmo de Entrenamiento</label>
+        <div class="seg" id="modeSeg">
+          <button class="active" data-val="normal">Normal</button>
+          <button data-val="ramp">Acelerar</button>
+          <button data-val="flash">Destello</button>
+        </div>
+      </div>
+
+      <div class="ctrl-box">
+        <label>Tamaño de letra</label>
+        <div class="seg" id="sizeSeg">
+          <button data-val="36px">Chica</button>
+          <button class="active" data-val="50px">Media</button>
+          <button data-val="66px">Grande</button>
+        </div>
+      </div>
+
+      <div class="ctrl-box">
+        <label>Guía visual</label>
+        <div class="seg" id="guideSeg">
+          <button class="active" data-val="1">Activada</button>
+          <button data-val="0">Oculta</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="keys">
+      <div><kbd>Espacio</kbd> play / pausa</div>
+      <div><kbd>F</kbd> pantalla completa</div>
+      <div><kbd>↑</kbd> <kbd>↓</kbd> ±25 ppm</div>
+      <div><kbd>←</kbd> <kbd>→</kbd> retroceder / avanzar</div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Lector">
+    <h2>
+      <span>2. Área de Entrenamiento</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span id="modeBadge" style="color:var(--accent)">Centro RSVP · Normal</span>
+        <button class="btn sm" id="fsStageBtn">⛶ Pantalla completa</button>
+      </div>
+    </h2>
+
+    <div class="stage-wrap" id="stageWrap">
+      <div class="stage" id="stage">
+        <span class="tick top" id="tTop"></span>
+        <div class="guide-box" id="guideBox"></div>
+        <span class="tick bot" id="tBot"></span>
+        <div class="ramp-indicator" id="rampTag" hidden>🚀 Acelerador activo (+25 ppm / 15s)</div>
+
+        <div class="word" id="word" hidden>
+          <span class="l" id="wl"></span><span class="p" id="wp"></span><span class="r" id="wr"></span>
+        </div>
+
+        <div class="para-grid-stage" id="paraGridStage" hidden></div>
+
+        <div class="ph" id="ph">Carga un texto o elige una lectura de práctica</div>
+      </div>
+
+      <div class="fs-hud" id="fsHud">
+        <button class="btn sm primary" id="fsPlayBtn">▶ Reproducir</button>
+        <button class="btn sm" id="fsDownBtn">−25</button>
+        <div class="fs-wpm" id="fsWpmLabel">300 ppm</div>
+        <button class="btn sm" id="fsUpBtn">+25</button>
+        <button class="btn sm" id="fsExitBtn">✕ Salir</button>
+      </div>
+    </div>
+
+    <div class="speed">
+      <button class="btn icon" id="down" aria-label="Disminuir velocidad">−</button>
+      <div class="wpm"><b id="wpmV">300</b><span>palabras / min</span></div>
+      <button class="btn icon" id="up" aria-label="Aumentar velocidad">+</button>
+    </div>
+    <input type="range" id="spd" min="100" max="1200" step="25" value="300" aria-label="Velocidad de lectura">
+    <div class="chips" id="chips">
+      <button class="chip" data-wpm="200">200</button>
+      <button class="chip" data-wpm="300">300</button>
+      <button class="chip" data-wpm="450">450</button>
+      <button class="chip" data-wpm="600">600</button>
+      <button class="chip" data-wpm="800">800</button>
+      <button class="chip" data-wpm="1000">1000</button>
+    </div>
+
+    <div class="controls">
+      <button class="btn icon" id="reset" aria-label="Reiniciar" title="Reiniciar (R)">↺</button>
+      <button class="btn icon" id="back10" aria-label="Retroceder 10 palabras">«</button>
+      <button class="btn icon" id="prev" aria-label="Anterior">‹</button>
+      <button class="btn primary play" id="play" aria-label="Reproducir">▶</button>
+      <button class="btn icon" id="next" aria-label="Siguiente">›</button>
+      <button class="btn icon" id="fwd10" aria-label="Avanzar 10 palabras">»</button>
+    </div>
+
+    <div class="progress">
+      <div class="bar" id="bar" role="slider" aria-label="Progreso" aria-valuemin="0" aria-valuemax="100" tabindex="0"><i id="fill"></i></div>
+      <div class="meta"><span id="pos">0 / 0</span><span id="pct">0%</span></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><b id="sWords">0</b><span>palabras totales</span></div>
+      <div class="stat"><b id="sLeft">0:00</b><span>tiempo restante</span></div>
+      <div class="stat"><b id="sSaved">0%</b><span>ahorro vs. 250 ppm</span></div>
+      <div class="stat"><b id="sRead">0</b><span>leídas hoy</span></div>
+    </div>
+  </section>
+</main>
+
+<!-- VISTA 2: GIMNASIO VISUAL -->
+<main id="view-gym" class="single-col" hidden>
+  <div class="gym-grid">
+    <section class="card">
+      <h2>Ejercicio 1 · Tabla de Schulte (Visión Periférica)</h2>
+      <p style="font-size:13px;color:var(--muted);margin-top:0">
+        Fija la vista en el <b>centro de la cuadrícula</b> y haz clic en los números en orden ascendente (1, 2, 3…) usando solo tu visión periférica.
+      </p>
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="seg" id="schulteSize">
+          <button class="active" data-n="3">3×3</button>
+          <button data-n="4">4×4</button>
+          <button data-n="5">5×5</button>
+        </div>
+        <div style="font-variant-numeric:tabular-nums;font-weight:700;font-size:18px" id="schulteTimer">0.0 s</div>
+        <button class="btn primary sm" id="schulteStart">Nuevo tablero</button>
+      </div>
+      <div class="schulte-board" id="schulteBoard"></div>
+      <div style="text-align:center;font-size:13px;color:var(--muted)">
+        Siguiente número: <b id="schulteNext" style="color:var(--accent);font-size:16px">1</b>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Ejercicio 2 · Agilidad Ocular (Sacadas)</h2>
+      <p style="font-size:13px;color:var(--muted);margin-top:0">
+        Sin mover la cabeza, sigue el punto rojo con tus ojos cada vez que salte y lee mentalmente el número dentro del círculo.
+      </p>
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="seg" id="saccadeSpd">
+          <button data-ms="900">Lento</button>
+          <button class="active" data-ms="550">Medio</button>
+          <button data-ms="320">Rápido</button>
+        </div>
+        <button class="btn primary sm" id="saccadeToggle">Iniciar ejercicio</button>
+      </div>
+      <div class="saccade-arena" id="saccadeArena">
+        <div class="saccade-dot" id="saccadeDot" style="left:50%;top:50%">•</div>
+      </div>
+      <p style="font-size:12px;color:var(--muted);margin:0;text-align:center">
+        Practica 1 minuto antes de leer para relajar y acelerar los músculos oculares.
+      </p>
+    </section>
+  </div>
+</main>
+
+<!-- VISTA 3: PROGRESO -->
+<main id="view-progress" class="single-col" hidden>
+  <section class="card">
+    <h2>
+      <span>Historial de Lecturas</span>
+      <div style="display:flex;gap:8px">
+        <button class="btn sm primary" id="exportCsvBtn">⬇ Exportar CSV</button>
+        <button class="btn sm" id="clearLogBtn">Borrar historial</button>
+      </div>
+    </h2>
+    <div class="stats" style="margin-top:0;margin-bottom:14px">
+      <div class="stat"><b id="mSessions">0</b><span>lecturas completadas</span></div>
+      <div class="stat"><b id="mAvgWpm">0</b><span>ppm promedio</span></div>
+      <div class="stat"><b id="mTotalWords">0</b><span>palabras leídas</span></div>
+      <div class="stat"><b id="mBestWpm">0</b><span>mejor velocidad</span></div>
+    </div>
+    <div style="overflow-x:auto">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Fecha</th>
+            <th>Lectura</th>
+            <th>Velocidad</th>
+            <th>Palabras</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const MIN = 100, MAX = 1200, STEP = 25;
+const nf = n => n.toLocaleString('es-MX');
+
+const SAMPLES = [
+  {
+    title: 'Nivel 1: Fundamentos de lectura',
+    text: `La lectura rápida es una técnica que busca aumentar la velocidad con la que procesamos un texto sin perder comprensión. En lugar de mover los ojos de izquierda a derecha por cada línea, el lector se concentra en un solo punto fijo y las palabras aparecen una tras otra en el mismo lugar. Esto elimina las regresiones y los saltos de vista, que son responsables de buena parte del tiempo que gastamos al leer. Para practicar, empieza a una velocidad cómoda, lee durante unos minutos y aumenta el ritmo poco a poco. La clave es mantener la atención en el centro de la pantalla, dejar que el cerebro reconozca la palabra completa y resistir la tentación de volver atrás.`
+  },
+  {
+    title: 'Nivel 2: Neurociencia y atención',
+    text: `El cerebro humano procesa imágenes mucho más rápido que sonidos individuales. Cuando leemos palabra por palabra pronunciándolas mentalmente, fenómeno conocido como subvocalización, limitamos nuestra velocidad al ritmo del habla, alrededor de doscientas palabras por minuto. Sin embargo, al agrupar dos o tres palabras en una sola fijación visual y entrenar el reconocimiento global, la corteza visual interpreta bloques completos de significado de manera directa, permitiendo alcanzar velocidades superiores a las quinientas palabras por minuto con plena claridad mental.`
+  },
+  {
+    title: 'Nivel 3: Historia de la imprenta',
+    text: `Antes de la invención de la imprenta de tipos móviles en el siglo quince, los libros eran objetos extraordinariamente raros copiados a mano sobre pergamino. La llegada de los textos impresos democratizó el conocimiento, pero también transformó nuestra forma de leer: pasamos de la lectura en voz alta en espacios comunitarios a la lectura silenciosa e individual. Hoy, en la era digital, el entrenamiento visual representa el siguiente paso evolutivo para navegar grandes volúmenes de información con agilidad y enfoque sostenido.`
+  }
+];
+
+function cleanText(raw) {
+  return String(raw || '')
+    .replace(/\u0000/g, '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[*_`~#]+/g, ' ')
+    .replace(/([a-zA-ZáéíóúÁÉÍÓÚñÑ])\1{2,}/g, '$1$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const S = {
+  words: [],
+  sourceTitle: 'Texto libre',
+  i: 0,
+  playing: false,
+  wpm: 300,
+  chunk: 1,
+  mode: 'normal',
+  motion: 'center',
+  flashStep: 0,
+  timer: null,
+  flashTimer: null,
+  rampTimer: null,
+  readToday: Number(localStorage.getItem('rsvp_read') || 0),
+  bestWpm: Number(localStorage.getItem('rsvp_best') || 300),
+  logs: JSON.parse(localStorage.getItem('rsvp_logs') || '[]')
+};
+
+$('recWpm').textContent = S.bestWpm;
+
+function toast(msg, err = false) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.className = 'toast', 2600);
+}
+
+function fmt(sec) {
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+  const ss = String(s).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+
+function orp(w) {
+  const n = w.length;
+  return n <= 1 ? 0 : n <= 5 ? 1 : n <= 9 ? 2 : n <= 13 ? 3 : 4;
+}
+
+function applyFlashSlot(el) {
+  el.style.left = '';
+  el.style.top = '';
+  el.style.transform = '';
+  el.classList.remove('flash-slot');
+
+  if (S.motion === 'horizontal') {
+    const xPct = [16, 38, 62, 84];
+    const yPct = [22, 42, 62, 80];
+    const col = S.flashStep % xPct.length;
+    const row = Math.floor(S.flashStep / xPct.length) % yPct.length;
+    el.classList.add('flash-slot');
+    el.style.left = xPct[col] + '%';
+    el.style.top = yPct[row] + '%';
+    el.style.transform = 'translate(-50%, -50%)';
+    S.flashStep++;
+  } else if (S.motion === 'vertical') {
+    const ySlots = ['16%', '38%', '60%', '82%'];
+    const y = ySlots[S.flashStep % ySlots.length];
+    el.classList.add('flash-slot');
+    el.style.left = '50%';
+    el.style.top = y;
+    el.style.transform = 'translate(-50%, -50%)';
+    S.flashStep++;
+  }
+}
+
+function renderParagraphMode() {
+  const grid = $('paraGridStage');
+  if (!S.words.length) return;
+
+  const isFs = $('stageWrap').classList.contains('is-fullscreen');
+  const wordsPerRow = isFs ? 7 : 5;
+  const rowsPerPage = isFs ? 7 : 5;
+  const wordsPerPage = wordsPerRow * rowsPerPage;
+
+  const pageIndex = Math.floor(S.i / wordsPerPage);
+  const localIndex = S.i % wordsPerPage;
+  const activeRow = Math.floor(localIndex / wordsPerRow);
+  const activeCol = localIndex % wordsPerRow;
+
+  const activeText = S.words.slice(S.i, S.i + S.chunk).join(' ');
+  const leftPercent = Math.min(82, 2 + activeCol * (80 / Math.max(1, wordsPerRow - 1)));
+
+  let html = '';
+  for (let r = 0; r < rowsPerPage; r++) {
+    const absWordStart = pageIndex * wordsPerPage + r * wordsPerRow;
+    if (absWordStart >= S.words.length && r > activeRow) {
+      html += `<div class="para-row-slot"></div>`;
+      continue;
+    }
+    if (r === activeRow) {
+      html += `
+        <div class="para-row-slot">
+          <span class="para-single-word" id="activeParaWord" style="margin-left:${leftPercent}%">${activeText}</span>
+        </div>`;
+    } else {
+      html += `<div class="para-row-slot"></div>`;
+    }
+  }
+  grid.innerHTML = html;
+}
+
+function showWord() {
+  const wordEl = $('word');
+  const paraEl = $('paraGridStage');
+  wordEl.style.opacity = '1';
+  if (!S.words.length) return;
+
+  if (S.motion === 'paragraph') {
+    wordEl.hidden = true;
+    paraEl.hidden = false;
+    $('tTop').hidden = $('tBot').hidden = $('guideBox').hidden = true;
+    renderParagraphMode();
+    return;
+  }
+
+  paraEl.hidden = true;
+  wordEl.hidden = false;
+
+  const showCenterTicks = S.motion === 'center' && S.chunk === 1;
+  const guideEnabled = $('guideSeg').querySelector('button.active').dataset.val === '1';
+  $('tTop').hidden = $('tBot').hidden = !showCenterTicks;
+  $('guideBox').hidden = !guideEnabled;
+
+  if (S.chunk === 1 && S.motion === 'center') {
+    wordEl.className = 'word';
+    const w = S.words[S.i] || '';
+    const k = orp(w);
+    $('wl').textContent = w.slice(0, k);
+    $('wp').textContent = w.charAt(k);
+    $('wr').textContent = w.slice(k + 1);
+  } else {
+    wordEl.className = 'word multi';
+    const slice = S.words.slice(S.i, S.i + S.chunk);
+    $('wl').textContent = slice[0] || '';
+    $('wp').textContent = slice[1] || '';
+    $('wr').textContent = slice[2] || '';
+  }
+
+  applyFlashSlot(wordEl);
+}
+
+function currentDelay() {
+  const sliceWords = S.words.slice(S.i, S.i + S.chunk);
+  const joined = sliceWords.join(' ');
+  let d = (60000 / S.wpm) * sliceWords.length;
+  if (/[.!?…][”"’')\]]*$/.test(joined)) d *= 1.85;
+  else if (/[,;:—][”"’')\]]*$/.test(joined)) d *= 1.35;
+  if (joined.replace(/\W/g, '').length > 11 * sliceWords.length) d *= 1.15;
+  return d;
+}
+
+function updateAll() {
+  const n = S.words.length;
+  const curWord = n > 0 ? Math.min(n, S.i + S.chunk) : 0;
+  const pct = n > 0 ? (curWord / n) * 100 : 0;
+  $('pos').textContent = `${nf(curWord)} / ${nf(n)}`;
+  $('pct').textContent = Math.round(pct) + '%';
+  $('fill').style.width = pct + '%';
+  $('bar').setAttribute('aria-valuenow', Math.round(pct));
+  $('sWords').textContent = nf(n);
+  $('sLeft').textContent = fmt(Math.max(0, n - curWord) * 60 / S.wpm);
+  $('sSaved').textContent = Math.max(0, Math.round((1 - 250 / S.wpm) * 100)) + '%';
+  $('sRead').textContent = nf(S.readToday);
+
+  const playIcon = S.playing ? '❚❚' : '▶';
+  $('play').textContent = playIcon;
+  $('play').setAttribute('aria-label', S.playing ? 'Pausar' : 'Reproducir');
+  $('fsPlayBtn').textContent = S.playing ? '❚❚ Pausar' : '▶ Reproducir';
+  $('fsWpmLabel').textContent = `${S.wpm} ppm`;
+
+  const motionNames = {
+    center: 'Centro RSVP',
+    paragraph: 'Párrafo Renglón a Renglón',
+    horizontal: 'Flasheo Horizontal',
+    vertical: 'Flasheo Vertical'
+  };
+  const modeNames = { normal: 'Normal', ramp: 'Acelerador', flash: 'Destello' };
+  $('modeBadge').textContent = `${motionNames[S.motion]} · ${modeNames[S.mode]}`;
+  $('rampTag').hidden = !(S.playing && S.mode === 'ramp');
+}
+
+function scheduleNext() {
+  clearTimeout(S.timer);
+  clearTimeout(S.flashTimer);
+  if (!S.playing) return;
+
+  const stepDelay = currentDelay();
+  if (S.mode === 'flash') {
+    S.flashTimer = setTimeout(() => {
+      if (!S.playing) return;
+      if (S.motion === 'paragraph') {
+        const activeW = $('activeParaWord');
+        if (activeW) activeW.style.visibility = 'hidden';
+      } else {
+        $('word').style.opacity = '0';
+      }
+    }, Math.max(45, stepDelay * 0.45));
+  }
+
+  S.timer = setTimeout(() => {
+    if (S.i + S.chunk >= S.words.length) {
+      finishReading();
+      return;
+    }
+    const countStep = Math.min(S.chunk, S.words.length - S.i);
+    S.i += S.chunk;
+    S.readToday += countStep;
+    localStorage.setItem('rsvp_read', S.readToday);
+    showWord();
+    updateAll();
+    scheduleNext();
+  }, stepDelay);
+}
+
+function finishReading() {
+  pause();
+  if (S.wpm > S.bestWpm) {
+    S.bestWpm = S.wpm;
+    localStorage.setItem('rsvp_best', S.bestWpm);
+    $('recWpm').textContent = S.bestWpm;
+    toast(`🎉 ¡Nuevo récord: ${S.bestWpm} ppm!`);
+  } else {
+    toast('¡Lectura completada!');
+  }
+
+  S.logs.unshift({
+    date: new Date().toLocaleDateString('es-MX'),
+    title: S.sourceTitle,
+    wpm: S.wpm,
+    words: S.words.length
+  });
+  S.logs = S.logs.slice(0, 50);
+  localStorage.setItem('rsvp_logs', JSON.stringify(S.logs));
+  renderProgress();
+}
+
+function play() {
+  if (!S.words.length) return toast('Primero carga un texto o elige una lectura', true);
+  if (S.i + S.chunk >= S.words.length) { S.i = 0; S.flashStep = 0; }
+  S.playing = true;
+  showWord();
+  scheduleNext();
+
+  clearInterval(S.rampTimer);
+  if (S.mode === 'ramp') {
+    S.rampTimer = setInterval(() => {
+      if (S.playing && S.wpm < MAX) {
+        setWpm(S.wpm + 25);
+        toast(`🚀 Velocidad subida a ${S.wpm} ppm`);
+      }
+    }, 15000);
+  }
+  updateAll();
+}
+
+function pause() {
+  S.playing = false;
+  clearTimeout(S.timer);
+  clearTimeout(S.flashTimer);
+  clearInterval(S.rampTimer);
+  $('word').style.opacity = '1';
+  if (S.motion === 'paragraph') renderParagraphMode();
+  updateAll();
+}
+
+function togglePlay() { S.playing ? pause() : play(); }
+
+function seek(wordIndex) {
+  if (!S.words.length) return;
+  S.i = Math.min(S.words.length - 1, Math.max(0, wordIndex));
+  showWord();
+  updateAll();
+  if (S.playing) scheduleNext();
+}
+
+function reset() {
+  pause();
+  S.i = 0;
+  S.flashStep = 0;
+  showWord();
+  updateAll();
+}
+
+function setWpm(v) {
+  v = Math.min(MAX, Math.max(MIN, Math.round(v / STEP) * STEP));
+  S.wpm = v;
+  $('wpmV').textContent = v;
+  $('spd').value = v;
+  document.querySelectorAll('.chip').forEach(c =>
+    c.setAttribute('aria-pressed', String(+c.dataset.wpm === v)));
+  if (S.playing) scheduleNext();
+  updateAll();
+}
+
+function renderProgress() {
+  const total = S.logs.length;
+  const avgWpm = total ? Math.round(S.logs.reduce((a, b) => a + b.wpm, 0) / total) : 0;
+  const totalWords = total ? S.logs.reduce((a, b) => a + (b.words || 0), 0) : 0;
+  const bestWpm = total ? Math.max(...S.logs.map(b => b.wpm)) : S.bestWpm;
+
+  $('mSessions').textContent = total;
+  $('mAvgWpm').textContent = avgWpm;
+  $('mTotalWords').textContent = nf(totalWords);
+  $('mBestWpm').textContent = bestWpm;
+
+  $('logBody').innerHTML = total
+    ? S.logs.map(r => `
+      <tr>
+        <td>${r.date}</td>
+        <td>${r.title}</td>
+        <td><b>${r.wpm}</b> ppm</td>
+        <td>${nf(r.words || 0)}</td>
+      </tr>
+    `).join('')
+    : `<tr><td colspan="4" style="color:var(--muted);text-align:center">Aún no hay lecturas completadas.</td></tr>`;
+}
+
+$('exportCsvBtn').onclick = () => {
+  if (!S.logs.length) return toast('No hay datos para exportar', true);
+  const rows = [['Fecha', 'Lectura', 'PPM', 'Palabras']];
+  S.logs.forEach(r => rows.push([r.date, `"${r.title.replace(/"/g, '""')}"`, r.wpm, r.words || 0]));
+  const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'progreso-lectura-veloz.csv';
+  a.click();
+};
+
+$('clearLogBtn').onclick = () => {
+  S.logs = [];
+  localStorage.removeItem('rsvp_logs');
+  renderProgress();
+  toast('Historial borrado');
+};
+
+function loadText(raw, name) {
+  const cleaned = cleanText(raw);
+  const words = cleaned.split(/\s+/).filter(Boolean);
+  if (!words.length) return toast('No encontré texto válido en ese contenido', true);
+  pause();
+  S.words = words;
+  S.sourceTitle = name || 'Texto pegado';
+  S.i = 0;
+  S.flashStep = 0;
+  $('ph').hidden = true;
+  showWord();
+  updateAll();
+  toast(`«${S.sourceTitle}» listo · ${nf(words.length)} palabras`);
+}
+
+async function readFile(file) {
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  toast(`Leyendo ${file.name}…`);
+  try {
+    let text = '';
+    if (ext === 'pdf') {
+      if (!window.pdfjsLib) throw new Error('Error al cargar lector PDF.');
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const pages = [];
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        pages.push(content.items.map(it => it.str).join(' '));
+      }
+      text = pages.join('\n\n');
+    } else if (ext === 'docx') {
+      if (!window.mammoth) throw new Error('Error al cargar lector DOCX.');
+      const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+      text = res.value;
+    } else if (['txt', 'md', 'csv'].includes(ext) || file.type.startsWith('text/')) {
+      text = await file.text();
+    } else {
+      throw new Error('Formato no compatible. Usa PDF, DOCX, TXT, MD o CSV.');
+    }
+    loadText(text, file.name);
+  } catch (err) {
+    toast(err.message || 'No se pudo leer el archivo', true);
+  }
+}
+
+async function toggleFullscreen(forceExit = false) {
+  const wrap = $('stageWrap');
+  const isFs = Boolean(document.fullscreenElement) || wrap.classList.contains('is-fullscreen');
+  if (forceExit || isFs) {
+    wrap.classList.remove('is-fullscreen');
+    if (document.fullscreenElement) {
+      try { await document.exitFullscreen(); } catch (_) {}
+    }
+  } else {
+    wrap.classList.add('is-fullscreen');
+    try { if (wrap.requestFullscreen) await wrap.requestFullscreen(); } catch (_) {}
+  }
+  if (S.words.length) showWord();
+}
+
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) {
+    $('stageWrap').classList.remove('is-fullscreen');
+    if (S.words.length) showWord();
+  }
+});
+
+$('fsHeaderBtn').onclick = () => toggleFullscreen();
+$('fsStageBtn').onclick = () => toggleFullscreen();
+$('fsExitBtn').onclick = () => toggleFullscreen(true);
+$('fsPlayBtn').onclick = togglePlay;
+$('fsUpBtn').onclick = () => setWpm(S.wpm + STEP);
+$('fsDownBtn').onclick = () => setWpm(S.wpm - STEP);
+
+document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const view = btn.dataset.view;
+  $('view-reader').hidden = view !== 'reader';
+  $('view-gym').hidden = view !== 'gym';
+  $('view-progress').hidden = view !== 'progress';
+  if (view !== 'reader') { pause(); toggleFullscreen(true); }
+  if (view === 'gym' && !$('schulteBoard').children.length) initSchulte();
+  if (view === 'progress') renderProgress();
+}));
+
+$('themeBtn').onclick = () => {
+  const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+  document.documentElement.setAttribute('data-theme', isLight ? 'dark' : 'light');
+};
+
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+  document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', String(x === t)));
+  $('pane-paste').hidden = t.dataset.tab !== 'paste';
+  $('pane-file').hidden = t.dataset.tab !== 'file';
+}));
+
+$('useText').onclick = () => loadText($('src').value, 'Texto pegado');
+$('sampleSelect').onchange = e => {
+  if (e.target.value !== '') {
+    const s = SAMPLES[Number(e.target.value)];
+    $('src').value = s.text;
+    loadText(s.text, s.title);
+  }
+};
+$('clear').onclick = () => { $('src').value = ''; $('src').focus(); };
+
+function bindSeg(id, cb) {
+  $(id).querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+    $(id).querySelectorAll('button').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    cb(b.dataset);
+  }));
+}
+
+bindSeg('motionSeg', d => {
+  S.motion = d.val;
+  S.flashStep = 0;
+  if (S.words.length) showWord();
+  if (S.playing) scheduleNext();
+  updateAll();
+});
+
+bindSeg('chunkSeg', d => {
+  S.chunk = Number(d.val);
+  if (S.words.length) showWord();
+  updateAll();
+});
+
+bindSeg('modeSeg', d => {
+  S.mode = d.val;
+  if (S.playing) { pause(); play(); }
+  updateAll();
+});
+
+bindSeg('sizeSeg', d => {
+  document.documentElement.style.setProperty('--word-size', d.val);
+});
+
+bindSeg('guideSeg', d => {
+  const show = d.val === '1' && S.motion !== 'paragraph';
+  $('guideBox').hidden = !show;
+});
+
+const drop = $('drop'), file = $('file');
+file.addEventListener('change', () => file.files[0] && readFile(file.files[0]));
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) readFile(f); });
+
+$('up').onclick = () => setWpm(S.wpm + STEP);
+$('down').onclick = () => setWpm(S.wpm - STEP);
+$('spd').addEventListener('input', e => setWpm(+e.target.value));
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => setWpm(+c.dataset.wpm));
+
+$('play').onclick = togglePlay;
+$('reset').onclick = reset;
+$('prev').onclick = () => seek(S.i - S.chunk);
+$('next').onclick = () => seek(S.i + S.chunk);
+$('back10').onclick = () => seek(S.i - 10);
+$('fwd10').onclick = () => seek(S.i + 10);
+
+$('bar').addEventListener('click', e => {
+  if (!S.words.length) return;
+  const r = e.currentTarget.getBoundingClientRect();
+  seek(Math.round((e.clientX - r.left) / r.width * (S.words.length - 1)));
+});
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT' || $('view-reader').hidden) return;
+  if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+  else if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); toggleFullscreen(); }
+  else if (e.key === 'Escape' && $('stageWrap').classList.contains('is-fullscreen')) { toggleFullscreen(true); }
+  else if (e.key === 'ArrowUp' && e.target.type !== 'range') { e.preventDefault(); setWpm(S.wpm + STEP); }
+  else if (e.key === 'ArrowDown' && e.target.type !== 'range') { e.preventDefault(); setWpm(S.wpm - STEP); }
+  else if (e.key === 'ArrowRight' && e.target.type !== 'range') { seek(S.i + S.chunk); }
+  else if (e.key === 'ArrowLeft' && e.target.type !== 'range') { seek(S.i - S.chunk); }
+  else if (e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey) { reset(); }
+});
+
+/* Gimnasio Visual */
+let schulteN = 3, schulteTarget = 1, schulteInterval = null, schulteStartTime = 0;
+
+bindSeg('schulteSize', d => {
+  schulteN = Number(d.n);
+  initSchulte();
+});
+
+function initSchulte() {
+  clearInterval(schulteInterval);
+  schulteTarget = 1;
+  $('schulteNext').textContent = '1';
+  $('schulteTimer').textContent = '0.0 s';
+  const total = schulteN * schulteN;
+  const nums = Array.from({ length: total }, (_, i) => i + 1).sort(() => Math.random() - 0.5);
+  const board = $('schulteBoard');
+  board.style.gridTemplateColumns = `repeat(${schulteN}, 1fr)`;
+  board.innerHTML = '';
+  schulteStartTime = performance.now();
+  schulteInterval = setInterval(() => {
+    $('schulteTimer').textContent = ((performance.now() - schulteStartTime) / 1000).toFixed(1) + ' s';
+  }, 100);
+
+  nums.forEach(num => {
+    const cell = document.createElement('div');
+    cell.className = 'schulte-cell';
+    cell.textContent = num;
+    cell.onclick = () => {
+      if (num === schulteTarget) {
+        cell.classList.add('done');
+        schulteTarget++;
+        if (schulteTarget > total) {
+          clearInterval(schulteInterval);
+          $('schulteNext').textContent = '¡Completado!';
+          toast(`Tabla ${schulteN}×${schulteN} completada en ${$('schulteTimer').textContent}`);
+        } else {
+          $('schulteNext').textContent = schulteTarget;
+        }
+      } else if (!cell.classList.contains('done')) {
+        cell.classList.add('wrong');
+        setTimeout(() => cell.classList.remove('wrong'), 250);
+      }
+    };
+    board.appendChild(cell);
+  });
+}
+$('schulteStart').onclick = initSchulte;
+
+let saccadeTimer = null, saccadeMs = 550;
+bindSeg('saccadeSpd', d => {
+  saccadeMs = Number(d.ms);
+  if (saccadeTimer) { stopSaccade(); startSaccade(); }
+});
+
+function startSaccade() {
+  $('saccadeToggle').textContent = 'Detener ejercicio';
+  const dot = $('saccadeDot');
+  saccadeTimer = setInterval(() => {
+    const x = 10 + Math.random() * 80;
+    const y = 12 + Math.random() * 76;
+    dot.style.left = x + '%';
+    dot.style.top = y + '%';
+    dot.textContent = Math.floor(Math.random() * 9) + 1;
+  }, saccadeMs);
+}
+
+function stopSaccade() {
+  clearInterval(saccadeTimer);
+  saccadeTimer = null;
+  $('saccadeToggle').textContent = 'Iniciar ejercicio';
+  $('saccadeDot').style.left = '50%';
+  $('saccadeDot').style.top = '50%';
+  $('saccadeDot').textContent = '•';
+}
+
+$('saccadeToggle').onclick = () => saccadeTimer ? stopSaccade() : startSaccade();
+
+setWpm(300);
+updateAll();
+renderProgress();
+</script>
+</body>
+</html>
