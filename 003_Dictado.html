@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dictado</title>
+<style>
+:root{--ink:#1d1d1f;--muted:#6b6b70;--accent:#2563eb;--bg:#eef0f4;--paper:#fff;--line:#c9cdd6;--stage:#fff;--stageInk:#111}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f2f2f4;--muted:#a0a0a8;--bg:#16171b;--paper:#26272b;--line:#44464d;--stage:#0f1014;--stageInk:#f7f7f9}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:16px;display:flex;flex-direction:column;gap:14px;align-items:center}
+h1{margin:4px 0 0;font-size:22px}
+#stage{width:100%;max-width:960px;min-height:45vh;background:var(--stage);color:var(--stageInk);border-radius:18px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font-weight:700;line-height:1.25;word-wrap:break-word}
+#progress{width:100%;max-width:960px;display:flex;align-items:center;gap:12px;font-size:14px;color:var(--muted)}
+#bar{flex:1;height:8px;background:var(--line);border-radius:8px;overflow:hidden}
+#fill{height:100%;width:0;background:var(--accent);transition:width .3s}
+.panel{width:100%;max-width:960px;background:var(--paper);border-radius:14px;padding:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:center}
+.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lbl{font-size:14px;color:var(--muted)}
+.val{min-width:44px;text-align:center;font-weight:700}
+button{font:inherit;font-size:15px;padding:9px 14px;border-radius:9px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button:hover{filter:brightness(.97)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+button.round{width:38px;padding:6px 0;font-weight:700;font-size:18px}
+#list{width:100%;max-width:960px;background:var(--paper);border-radius:14px;padding:14px 18px;display:none;font-size:17px;line-height:1.6}
+#list.show{display:block}
+#list ol{margin:0;padding-left:24px}
+.hint{font-size:12px;color:var(--muted);text-align:center}
+.cons{width:100%;max-width:960px;background:var(--paper);border-radius:14px;padding:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
+.cons .cl{width:100%;text-align:center;font-size:14px;color:var(--muted)}
+.cons button{padding:6px 0;width:42px;font-weight:700}
+.cons button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+</style>
+</head>
+<body>
+<h1>Dictado</h1>
+
+<div id="stage">Presiona “Iniciar” para comenzar</div>
+<div id="progress"><span id="counter">Enunciado 0 de 0</span><div id="bar"><div id="fill"></div></div></div>
+
+<div class="panel">
+  <div class="group">
+    <span class="lbl">Enunciados</span>
+    <button class="round" id="cntDn">−</button>
+    <span class="val" id="cntVal">5</span>
+    <button class="round" id="cntUp">+</button>
+  </div>
+  <div class="group">
+    <span class="lbl">Letra</span>
+    <button class="round" id="sizeDn">A−</button>
+    <span class="val" id="sizeVal">56</span>
+    <button class="round" id="sizeUp">A+</button>
+  </div>
+  <div class="group">
+    <span class="lbl">Tipo</span>
+    <button class="tp" data-type="cortas">Cortas</button>
+    <button class="tp" data-type="largas">Largas</button>
+    <button class="tp" data-type="mixta">Mixtas</button>
+  </div>
+</div>
+
+<div class="panel">
+  <button class="primary" id="play">Iniciar</button>
+  <button id="readAgain">🔊 Leer de nuevo</button>
+  <button id="show">👁 Mostrar enunciado</button>
+  <button id="next">Siguiente</button>
+  <button id="listBtn">Ver lista</button>
+  <button id="reset">Nueva lista</button>
+</div>
+
+<div class="cons"><span class="cl">Repasar consonante</span>
+  <button class="cons-btn" data-l="B">B</button><button class="cons-btn" data-l="C">C</button><button class="cons-btn" data-l="D">D</button><button class="cons-btn" data-l="F">F</button><button class="cons-btn" data-l="G">G</button><button class="cons-btn" data-l="H">H</button><button class="cons-btn" data-l="J">J</button><button class="cons-btn" data-l="K">K</button><button class="cons-btn" data-l="L">L</button><button class="cons-btn" data-l="M">M</button><button class="cons-btn" data-l="N">N</button><button class="cons-btn" data-l="Ñ">Ñ</button><button class="cons-btn" data-l="P">P</button><button class="cons-btn" data-l="Q">Q</button><button class="cons-btn" data-l="R">R</button><button class="cons-btn" data-l="S">S</button><button class="cons-btn" data-l="T">T</button><button class="cons-btn" data-l="V">V</button><button class="cons-btn" data-l="W">W</button><button class="cons-btn" data-l="X">X</button><button class="cons-btn" data-l="Y">Y</button><button class="cons-btn" data-l="Z">Z</button><button id="allCons">Todas</button>
+</div>
+<div id="list"><ol id="items"></ol></div>
+<div class="hint">Atajos: Espacio = iniciar/pausar · M = mostrar · → = siguiente · R = leer de nuevo</div>
+
+<script>
+const SHORT = ["El perro corre.","Mi casa es azul.","Hoy hace sol.","Me gusta leer.","El gato duerme.","La luna brilla.","Juan come pan.","Tengo un libro.","El agua está fría.","Ana canta bien.","Los niños juegan.","Vamos a la escuela.","El tren llega tarde.","Las flores huelen bien.","Mi mamá cocina.","Hay nubes en el cielo."];
+const LONG = [
+ "Mañana, después de terminar la tarea, iremos al parque a jugar con nuestros amigos.",
+ "El maestro explicó que las plantas necesitan agua, luz del sol y aire para crecer sanas.",
+ "Cuando llueve mucho, es importante llevar paraguas y tener cuidado al caminar por las calles mojadas.",
+ "Durante las vacaciones visitamos a mis abuelos en un pueblo pequeño rodeado de montañas y ríos.",
+ "Antes de dormir, lavé mis dientes, ordené mi mochila y preparé la ropa para el día siguiente.",
+ "La biblioteca de la escuela tiene muchos libros de historia, ciencia y cuentos para todas las edades.",
+ "Mi hermana aprendió a andar en bicicleta en el patio de la casa mientras toda la familia la aplaudía.",
+ "El mercado abre temprano por la mañana y los vendedores ofrecen frutas, verduras y pan recién horneado.",
+ "Para cuidar el medio ambiente, debemos reducir la basura, reciclar el papel y ahorrar agua todos los días.",
+ "El equipo practicó durante toda la semana para preparar el partido final contra la escuela vecina.",
+ "Al llegar al río, los niños observaron peces pequeños que nadaban entre las piedras de la orilla.",
+ "El museo de la ciudad muestra objetos antiguos que cuentan la historia de nuestros antepasados.",
+ "Cuando termines de leer el cuento, escribe un resumen corto con tus palabras y tu propio final.",
+ "Las aves migran en otoño porque buscan lugares cálidos donde haya suficiente alimento en invierno."
+];
+
+const CONS = {
+ B:["Bebo agua fresca.","El bebé bebe leche en la cuna.","Mañana blanca y brillante, la brisa del bosque nos invita a caminar por el sendero."],
+ C:["Carlos come cacahuates.","El carro cruza la calle con cuidado.","Cuando cae la noche, los cocuyos iluminan el campo y los caminos oscuros del pueblo."],
+ D:["Dani dibuja un dinosaurio.","El domingo daremos un paseo en el parque.","Después de desayunar, mi tío decidió descansar debajo del durazno del jardín."],
+ F:["Fede fue al fútbol.","La fresa es una fruta roja.","Festejamos el cumpleaños de mi familia con flores, globos y una deliciosa fiesta en el patio."],
+ G:["Gato gordo gruñe.","Gabriel guarda su guitarra.","Gracias a la lluvia, el jardín luce verde y las plantas grandes crecen fuertes."],
+ H:["Hola, hoy hay helado.","El hombre hace hamacas.","Hace muchos años, mis hermanos y yo hacíamos huertos en el terreno de la abuela."],
+ J:["Javier juega con su jirafa.","El juez juzgó con justicia.","Juntos jugamos en el jardín hasta que el sol se ocultó detrás de las montañas."],
+ K:["El koala come kiwi.","Kevin compró un kilo de kiwi.","Kenia es un país de África con paisajes muy hermosos y animales fascinantes."],
+ L:["La luna late lenta.","Lola lee un libro largo.","Los niños llevaron leche, lechuga y limones para la fiesta en el lago."],
+ M:["Mamá hace mermelada.","Mi mochila es muy morada.","Mañana mi mamá y mi papá visitarán el museo marino con mis primos y amigos."],
+ N:["Nora nada en el lago.","Nadie niega la nieve bonita.","Nuestro perro negro corre con nobleza por el campo nevado de la montaña."],
+ Ñ:["El niño sueña con un año feliz.","Ñandú es un ave grande.","El señor ñu pasea por la montaña y cuida su pequeño rebaño de ovejas."],
+ P:["Pepe pinta un perro.","Papá prepara pollo y papas.","Por la primavera, los pájaros pequeños pasean por el parque lleno de flores."],
+ Q:["Quique quiere queso.","La reina quedó muy quieta.","Quisiera que mañana quedemos en la plaza para conocer el mercado y su quesería."],
+ R:["Rosa regaló una rosa.","El ratón roe un rábano.","Roberto recorrió el río en una barca rápida mientras reía con sus amigos."],
+ S:["Sofía sube sola.","El sol sale cada mañana.","Siempre saludo a mis vecinos cuando salgo a caminar por la calle del pueblo."],
+ T:["Tomás toma té tibio.","Tu tía trae tortillas.","Tengo tiempo para terminar el trabajo antes de tomar el tren de la tarde."],
+ V:["Vivo en una villa.","Veo a la vaca y el ventilador.","Vamos a visitar a mis abuelos en el valle verde, donde vive una vaca vigilante."],
+ W:["Walter compró un wafle.","El waterpolo es un deporte en el agua.","Walter y su amigo William viajaron a Washington para ver un partido de waterpolo."],
+ X:["Xóchitl vende flores.","El taxi llegó a la explanada.","Xavier explicó que el examen de matemáticas incluye ejercicios de suma, resta y multiplicación."],
+ Y:["Yo tengo un yoyo amarillo.","Yesenia y Yair leen cuentos.","Yo voy al mercado con mi hermano Yair para comprar yogurt, yuca y yemas de huevo."],
+ Z:["El zorro zigzaguea rápido.","Zoe tiene un zapato azul.","Zoe y su hermano visitaron el zoológico, donde vieron zebras, jirafas y un enorme oso."]
+};
+const CONS2 = {
+ B:["Bruno baila con su bicicleta roja cerca del bello lago azul."],
+ C:["Cecilia compró una caja de cerezas frescas en el café de la calle central."],
+ D:["Diego dibuja casas, dinosaurios y dragones en su cuaderno durante las tardes."],
+ F:["Frida fue a la feria con su familia y comió fresas, dulces y palomitas."],
+ G:["Gonzalo guardó los globos grandes y las galletas en el garaje de su casa."],
+ H:["Hace frío en la montaña, así que hay que llevar chamarra, gorro y guantes."],
+ J:["Julia juega con sus amigos en el jardín cerca de la jaula de los jilgueros."],
+ K:["El kiosco de la esquina vende kiwis, kétchup, kilos de jitomate y chocolates."],
+ L:["Los lunes, Laura lleva su libreta llena de lecciones a la escuela con mucho cuidado."],
+ M:["Mi madre prepara melón, manzanas y mermelada para el desayuno de mañana."],
+ N:["Noémi nadó en el mar tranquilo mientras nubes negras cubrían el cielo nocturno."],
+ Ñ:["El señor Ñoño sueña con viajar a España y comer piñas, dulces y castañas."],
+ P:["Pedro pintó un paisaje precioso con pinceles pequeños y pintura de colores brillantes."],
+ Q:["Quiero que quedes conmigo el quince de enero para quitar la maleza del jardín."],
+ R:["Ramón regresó a la reunión con rapidez, llevando regalos rojos y un ramo de rosas."],
+ S:["Sara salió temprano para llegar a la escuela sin sudar ni perder el autobús."],
+ T:["Tomás trajo tacos, tortillas y tres tazas de té tibio para toda la tarde."],
+ V:["Verónica viajó en avión con su vestido verde para visitar a sus viejos vecinos."],
+ W:["Wendy compró un walkman y un wafle con crema en el centro comercial."],
+ X:["Xavier y Ximena exploraron el museo de historia, con exposiciones extraordinarias."],
+ Y:["Yolanda y su hijo Yago preparan yogur, yuca y yemas de huevo para la cena."],
+ Z:["Zulema y Zacarías visitaron un zoológico enorme lleno de zebras, zorros y osos."]
+};
+Object.keys(CONS2).forEach(k=>CONS[k].push(...CONS2[k]));
+const NAMES = ["Ana","Luis","Marta","Pedro","Sofía","Diego","Lucía","Carlos","Elena","Jorge","Paula","Miguel","Laura","Andrés","Irene","Tomás","Valeria","Hugo","Gabriela","Mario","Teresa","Ignacio","Clara","Rafael","Beatriz","Ramón","Patricia","Óscar","Julia","Víctor","Renata","Iván","Carmen","Sergio","Nora","Felipe","Silvia","Mateo","Lorena"];
+const SUBJ = NAMES.concat(["El maestro","La doctora","Mi abuela","El panadero","La vecina","Mi hermano","Mi hermana","El niño","La niña","El señor Ruiz","La señora Gómez","El cartero","La enfermera","Mi tío","Mi tía"]);
+const ACTS = ["come|un pan dulce","come|una manzana roja","come|la sopa caliente","come|unas galletas","come|el pastel de chocolate","lee|un libro de cuentos","lee|el periódico del día","lee|una revista de ciencia","lee|la lección de historia","canta|una canción alegre","canta|una nana muy bonita","canta|el himno de la escuela","pinta|un paisaje con montañas","pinta|la puerta de azul","pinta|un cuadro muy grande","busca|sus llaves perdidas","busca|un lápiz de color verde","busca|la dirección del museo","guarda|los juguetes en la caja","guarda|la ropa limpia en el armario","guarda|las fotos de la fiesta","lava|los platos del desayuno","lava|su bicicleta roja","lava|la ropa blanca","sube|las escaleras con cuidado","sube|la montaña con su familia","corre|al parque con su perro","corre|una carrera de cien metros","toma|jugo de naranja fresco","toma|una foto del paisaje","toma|el autobús de la tarde","abre|la ventana del salón","abre|el paquete que llegó ayer","cierra|la puerta con llave","cierra|el cuaderno al terminar","compra|pan en la panadería","compra|frutas y verduras frescas","compra|un regalo para su mamá","vende|helados en la plaza","vende|flores de todos colores","cuida|a su hermanito pequeño","cuida|el jardín con mucho amor","cuida|a los gatos del vecino","escribe|una carta para su abuela","escribe|un cuento de aventuras","escribe|la tarea de matemáticas","dibuja|un mapa del pueblo","dibuja|casas y árboles grandes","arregla|la silla rota del comedor","arregla|el reloj de la sala","recoge|las hojas del patio","recoge|los juguetes del suelo","prepara|una sopa de verduras","prepara|una limonada para todos","prepara|la mesa para la cena","reparte|los cuadernos en el salón","observa|las estrellas en el cielo","observa|a los pájaros del árbol","escucha|la lluvia en la ventana","escucha|música en la radio","visita|a sus primos en el campo","visita|el museo de la ciudad","limpia|el piso de la cocina","limpia|las ventanas del salón","ordena|los libros por tamaño","ordena|sus zapatos en la entrada","cuenta|un chiste muy divertido","cuenta|las monedas de la alcancía","olvida|su paraguas en el autobús","encuentra|una moneda en la calle","encuentra|un gato perdido en el parque","envía|un mensaje a su maestra","envía|un paquete por correo","mide|la altura de la mesa","mide|el largo del pasillo","cose|un botón en la camisa","cose|una bufanda de lana","barre|el patio de la escuela","riega|las plantas del balcón","estudia|para el examen de ciencias","practica|piano todas las tardes","practica|fútbol con sus amigos","mueve|la silla hacia la ventana","levanta|la caja pesada del suelo"];
+const PLACES = ["en el parque","en la escuela","cerca del río","detrás de la casa","en la biblioteca","en el mercado","frente al mar","en el jardín","en la cocina","en la plaza del pueblo","junto a la estación","en el salón de clases"];
+const TIMES = ["por la mañana","después de la clase","durante la tarde","antes de la cena","el sábado","con mucho cuidado","en silencio","todos los días","al amanecer","cuando termina la lluvia"];
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const capS = s => s[0].toUpperCase()+s.slice(1);
+const midS = s => NAMES.includes(s) ? s : s[0].toLowerCase()+s.slice(1);
+const usedGlobal = new Set();
+
+// Genera un enunciado nuevo según el tipo (cortas, largas o mixtas)
+function genSentence(type){
+  let s = "";
+  for (let k=0; k<500; k++){
+    const S = pick(SUBJ); const [V,O] = pick(ACTS).split("|");
+    const wantLong = type==="largas" || (type==="mixta" && Math.random()<.5);
+    if (!wantLong) s = capS(`${S} ${V} ${O}.`);
+    else if (Math.random()<.5) s = capS(`${S} ${V} ${O} ${pick(PLACES)} ${pick(TIMES)}.`);
+    else { const S2 = pick(SUBJ); const [V2,O2] = pick(ACTS).split("|"); s = capS(`${S} ${V} ${O} ${pick(PLACES)}, porque ${midS(S2)} ${V2} ${O2}.`); }
+    const w = s.replace(/\.$/,"").split(/\s+/).length;
+    if (type==="cortas" && w>7) continue;
+    if (type==="largas" && w<8) continue;
+    return s;
+  }
+  return s;
+}
+
+// Lista de enunciados sin repetir (ni en esta lista ni en las anteriores de la sesión)
+function generateUnique(n, type, letter, fallbackPool){
+  const out = [];
+  let tries = 0;
+  while (out.length < n && tries < 100000){
+    tries++;
+    const s = genSentence(type);
+    if (usedGlobal.has(s)) continue;
+    if (letter && !s.toLowerCase().includes(letter.toLowerCase())) continue;
+    usedGlobal.add(s); out.push(s);
+  }
+  if (out.length < n){
+    const shuf = [...fallbackPool].sort(()=>Math.random()-.5);
+    while (out.length < n) out.push(shuf[out.length % shuf.length]);
+  }
+  return out;
+}
+
+const cfg = { type:"mixta", count:5, size:56, letter:null };
+function wordsFor(L){
+  const low = L.toLowerCase(), set = new Set();
+  CONS[L].forEach(s=>s.split(/\s+/).forEach(w=>{
+    const c = w.replace(/[^\p{L}]/gu, "");
+    if (c && c.toLowerCase().includes(low)) set.add(c);
+  }));
+  return [...set];
+}
+function poolFor(){
+  const base = cfg.letter ? CONS[cfg.letter] : [...SHORT, ...LONG];
+  const words = s => s.split(/\s+/).length;
+  let f = base;
+  if (cfg.type==="cortas") f = base.filter(s=>words(s)<=7);
+  if (cfg.type==="largas") f = base.filter(s=>words(s)>=8);
+  return f.length ? f : base;
+}
+let items = [], idx = 0, running = false, revealed = false, tGap = null;
+const $ = id => document.getElementById(id);
+const stage = $("stage");
+
+function loadCfg(){
+  try{ Object.assign(cfg, JSON.parse(localStorage.getItem("dictado-cfg")||"{}")); }catch(e){}
+  cfg.count = Math.min(20, Math.max(3, cfg.count));
+  cfg.size = Math.min(120, Math.max(24, cfg.size));
+}
+function saveCfg(){ try{ localStorage.setItem("dictado-cfg", JSON.stringify(cfg)); }catch(e){} }
+
+function makeList(){
+  const pool = poolFor();
+  items = generateUnique(cfg.count, cfg.type, cfg.letter, pool);
+  idx = 0; revealed = false;
+}
+
+function setStage(t){ stage.textContent = t; stage.style.fontSize = cfg.size+"px"; }
+function cancelAll(){
+  clearTimeout(tGap);
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
+
+// Lee en voz alta el enunciado actual. Al terminar, espera a que el botón "Mostrar" lo muestre.
+function readCurrent(onDone){
+  const text = items[idx];
+  setStage("🔊 Escucha el enunciado…");
+  const done = ()=>{ if (onDone) onDone(); else { setStage("Pulsa «Mostrar enunciado» para verlo"); render(); } };
+  if (!("speechSynthesis" in window)){ done(); return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "es-MX"; u.rate = .9;
+  const v = speechSynthesis.getVoices().find(v=>v.lang.startsWith("es"));
+  if (v) u.voice = v;
+  u.onend = done; u.onerror = done;
+  speechSynthesis.speak(u);
+}
+
+function step(){
+  if (!running) return;
+  if (idx >= items.length){ finish(); return; }
+  revealed = false;
+  readCurrent();
+  render();
+}
+function start(){
+  if (idx >= items.length) makeList();
+  running = true; step();
+}
+function pause(){
+  running = false; cancelAll();
+  if (idx < items.length) setStage(revealed ? items[idx] : "Pausado");
+  render();
+}
+function finish(){
+  running = false; cancelAll();
+  setStage("¡Terminado! ✔");
+  render();
+}
+function showCurrent(){
+  if (idx >= items.length || revealed) return;
+  revealed = true;
+  setStage(items[idx]);
+  render();
+}
+function readAgain(){
+  if (idx >= items.length) return;
+  cancelAll();
+  readCurrent(()=>{ setStage(revealed ? items[idx] : "Pulsa «Mostrar enunciado» para verlo"); render(); });
+}
+function next(){
+  if (idx >= items.length) return;
+  cancelAll();
+  idx++; revealed = false;
+  if (idx >= items.length){ finish(); return; }
+  if (running){ tGap = setTimeout(step, 400); }
+  else { setStage("Presiona “Iniciar” para continuar"); }
+  render();
+}
+function newList(){ cancelAll(); running = false; makeList(); setStage("Presiona “Iniciar” para comenzar"); render(); }
+
+function render(){
+  const n = items.length || cfg.count;
+  $("cntVal").textContent = cfg.count;
+  $("sizeVal").textContent = cfg.size;
+  $("counter").textContent = idx>=items.length && items.length ? `Terminado: ${items.length} de ${items.length}` : `Enunciado ${Math.min(idx+1,n)} de ${n}`;
+  $("fill").style.width = (items.length ? (idx/items.length)*100 : 0) + "%";
+  $("play").textContent = running ? "Pausar" : "Iniciar";
+  $("play").className = running ? "" : "primary";
+  $("show").disabled = idx>=items.length || revealed;
+  $("readAgain").disabled = idx>=items.length;
+  $("next").disabled = idx>=items.length;
+  $("cntDn").disabled = cfg.count <= 3;
+  $("cntUp").disabled = cfg.count >= 20;
+  $("sizeDn").disabled = cfg.size <= 24;
+  $("sizeUp").disabled = cfg.size >= 120;
+  document.querySelectorAll(".tp").forEach(b=>b.classList.toggle("on", b.dataset.type===cfg.type));
+  document.querySelectorAll(".cons-btn").forEach(b=>b.classList.toggle("on", b.dataset.l===cfg.letter));
+  $("listBtn").classList.toggle("on", $("list").classList.contains("show"));
+  $("items").innerHTML = items.map((s,i)=>`<li style="${i<idx?'opacity:.45':''}">${s}</li>`).join("");
+  saveCfg();
+}
+
+$("play").onclick = ()=> running ? pause() : start();
+$("show").onclick = showCurrent;
+$("readAgain").onclick = readAgain;
+$("next").onclick = next;
+$("reset").onclick = newList;
+document.querySelectorAll(".cons-btn").forEach(b=>b.onclick = ()=>{ cfg.letter = cfg.letter===b.dataset.l ? null : b.dataset.l; newList(); });
+$("allCons").onclick = ()=>{ cfg.letter = null; newList(); };
+$("listBtn").onclick = ()=>{ $("list").classList.toggle("show"); render(); };
+$("cntDn").onclick = ()=>{ if(cfg.count>3){ cfg.count--; newList(); } };
+$("cntUp").onclick = ()=>{ if(cfg.count<20){ cfg.count++; newList(); } };
+$("sizeDn").onclick = ()=>{ if(cfg.size>24){ cfg.size-=8; render(); if(revealed) setStage(items[idx]); } };
+$("sizeUp").onclick = ()=>{ if(cfg.size<120){ cfg.size+=8; render(); if(revealed) setStage(items[idx]); } };
+document.querySelectorAll(".tp").forEach(b=>b.onclick = ()=>{ cfg.type = b.dataset.type; newList(); });
+
+document.addEventListener("keydown", e=>{
+  if (e.target.tagName==="INPUT") return;
+  if (e.code==="Space"){ e.preventDefault(); $("play").click(); }
+  else if (e.key==="ArrowRight") next();
+  else if (e.key.toLowerCase()==="m") showCurrent();
+  else if (e.key.toLowerCase()==="r") readAgain();
+});
+
+loadCfg();
+makeList();
+setStage("Presiona “Iniciar” para comenzar");
+render();
+</script>
+</body>
+</html>
