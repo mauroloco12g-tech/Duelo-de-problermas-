@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aprendo a leer: Carretillas de sílabas</title>
+<meta name="claude:search" content="Programa interactivo para enseñar a leer y escribir en español por familias de sílabas, con carretillas que suenan al tocarlas, un tren para juntar sílabas y lectura en voz alta de cada palabra. Inspirado en el método de lectoescritura Minjares para niños.">
+<style>
+  :root {
+    --fondo: #fff8e7;
+    --texto: #2b2b2b;
+    --primario: #2a7ae2;
+    --acento: #f5a623;
+    --ok: #2e9e4f;
+    --error: #d64545;
+    --tarjeta: #ffffff;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --fondo: #1d1f27;
+      --texto: #f2f2f2;
+      --tarjeta: #2a2d38;
+      --primario: #5aa2ff;
+      --acento: #ffb84d;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --fondo: #1d1f27;
+    --texto: #f2f2f2;
+    --tarjeta: #2a2d38;
+    --primario: #5aa2ff;
+    --acento: #ffb84d;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  body {
+    margin: 0;
+    font-family: "Comic Sans MS", "Trebuchet MS", system-ui, sans-serif;
+    background: var(--fondo);
+    color: var(--texto);
+    min-height: 100vh;
+    padding: 10px;
+  }
+  header { text-align: center; margin-bottom: 12px; }
+  h1 { margin: 2px 0; font-size: clamp(1.2rem, 3.5vw, 1.6rem); }
+  h2 { font-size: 1rem; margin: 4px 0 4px; }
+  .contenedor { max-width: 860px; margin: 0 auto; }
+  .tarjeta {
+    background: var(--tarjeta);
+    border-radius: 12px;
+    padding: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    margin-bottom: 4px;
+  }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .tab, .pal, .btn {
+    font: inherit;
+    border: none;
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+    background: var(--primario);
+    color: #fff;
+    min-height: 30px;
+  }
+  .tab { background: transparent; color: var(--primario); border: 2px solid var(--primario); padding: 2px 7px; font-size: 0.75rem; min-height: 22px; }
+  .tab.activa { background: var(--primario); color: #fff; }
+  .btn.secundario { background: var(--acento); color: #222; }
+  .btn.peligro { background: var(--error); }
+  .grupo { display: flex; flex-wrap: wrap; row-gap: 0; column-gap: 0; justify-content: center; padding-bottom: 0; }
+  .carretilla {
+    margin: 0;
+    font-size: calc(clamp(1.3rem, 4vw, 1.8rem) * var(--escala, 1));
+    font-weight: bold;
+    background: var(--tarjeta);
+    color: var(--texto);
+    border: 2px solid var(--primario);
+    border-radius: 12px 12px 10px 10px;
+    width: calc(56px * var(--escala, 1));
+    height: calc(50px * var(--escala, 1));
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .carretilla::before, .carretilla::after {
+    display: none;
+    content: "";
+    position: absolute;
+    bottom: -14px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #555;
+    border: 3px solid var(--tarjeta);
+  }
+  .carretilla::before { left: 14px; }
+  .carretilla::after { right: 14px; }
+  .carretilla:active { transform: scale(0.94); }
+  .carretilla.vocal { border-color: var(--acento); }
+  .etiqueta { text-align: center; font-size: 0.75rem; opacity: 0.6; margin: 0; }
+  .vacio-espacio { margin: 0; }
+  .tren {
+    min-height: 90px;
+    border: 3px dashed var(--primario);
+    border-radius: 16px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 12px;
+    font-size: 2rem;
+    font-weight: bold;
+  }
+  .pieza {
+    background: var(--primario);
+    color: #fff;
+    border-radius: 10px;
+    padding: 6px 14px;
+  }
+  .vacio { font-size: 1rem; font-weight: normal; opacity: 0.6; }
+  .acciones { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  #resultado { text-align: center; margin-top: 14px; }
+  .gran { font-size: clamp(2.4rem, 9vw, 4rem); font-weight: bold; margin: 8px 0; }
+  .icono { font-size: 3.5rem; }
+  .ok { color: var(--ok); font-weight: bold; }
+  .mal { color: var(--error); font-weight: bold; }
+  #escribe { display: none; text-align: center; }
+  #respuesta {
+    font: inherit;
+    font-size: 1.6rem;
+    padding: 10px;
+    border-radius: 12px;
+    border: 2px solid var(--primario);
+    width: min(320px, 90%);
+    text-align: center;
+    background: var(--fondo);
+    color: var(--texto);
+  }
+  .listapal { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  .pal { background: var(--acento); color: #222; font-size: 1.1rem; }
+  .pista { font-size: 0.95rem; opacity: 0.8; margin-top: 6px; }
+  .selector { font: inherit; font-size: 0.9rem; padding: 4px 8px; border-radius: 12px; border: 2px solid var(--primario); background: var(--fondo); color: var(--texto); max-width: 100%; }
+  .recuadro { max-height: 280px; overflow-y: auto; border: 2px solid var(--primario); border-radius: 14px; padding: 8px; background: var(--fondo); }
+  body.celular .contenedor { max-width: 400px; }
+  body.celular h1 { font-size: 1.2rem; }
+  body.celular .carretilla { width: calc(44px * var(--escala, 1)); height: calc(40px * var(--escala, 1)); font-size: calc(clamp(1.1rem, 3.5vw, 1.4rem) * var(--escala, 1)); }
+  .carretilla.resaltada { background: #2e9e4f; color: #fff; border-color: #2e9e4f; }
+  .carretilla.leyendo, .pieza.leyendo { background: #2a7ae2 !important; color: #fff !important; border-color: #2a7ae2 !important; transform: scale(2); z-index: 5; position: relative; }
+  @media (prefers-reduced-motion: reduce) { .carretilla { transition: none; } }
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <div class="acciones" style="margin:0 0 6px"><button class="btn secundario" id="btnModo" onclick="cambiarModo()">📱 Cambiar a celular</button> <button class="btn secundario" id="btnTema" onclick="cambiarTema()">🎨 Tema: claro</button></div>
+  <header>
+    <h1>📖 Aprendo a leer</h1>
+    <p class="etiqueta">Toca una carretilla para escucharla. Luego junta las sílabas y el programa leerá la palabra.</p>
+  </header>
+
+  <section class="tarjeta">
+    <div class="acciones" style="margin:0">
+      <select id="selVoz" class="selector" onchange="elegirVoz(this.value)"><option>Voz predeterminada</option></select>
+      <button class="btn" onclick="probarSonido()">🔈 Probar sonido</button>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="acciones" style="margin:0">
+      <button class="btn secundario" onclick="cambiarTam(-0.15)">➖ Más chicas</button>
+      <button class="btn" onclick="cambiarTam(0.15)">➕ Más grandes</button>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <div class="tabs" id="tabs"></div>
+    <div class="acciones" style="margin:4px 0 0"><button class="btn secundario" id="btnSig" onclick="siguienteFam()">➡️ Siguiente familia</button></div>
+  </section>
+
+  <section class="tarjeta">
+    <div>
+    <div class="acciones" style="margin:0 0 4px"><button class="btn" id="btnReves" onclick="cambiarReves()">🔄 Al revés</button></div>
+    <div style="display:flex;gap:8px;align-items:flex-start;">
+    <div style="display:flex;flex-direction:column;align-items:center;"><h2>Vocales</h2><div class="grupo" id="vocales" style="flex-direction:column;flex-wrap:nowrap;"></div></div>
+    <div style="flex:1;"><h2 id="tituloFam">Carretillas de la familia</h2>
+    <div class="grupo" id="silabas" style="flex-wrap:wrap;align-items:flex-start;overflow:visible;"></div></div></div>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Tren de carretillas</h2>
+    <div class="tren" id="tren"></div>
+    <div class="acciones">
+      <button class="btn" onclick="juntar()">🔊 Juntar y leer</button>
+      <button class="btn secundario" onclick="repetirTren()">🔁 Escuchar otra vez</button>
+      <button class="btn peligro" onclick="borrar()">🗑️ Borrar</button>
+    </div>
+    <div id="resultado"></div>
+
+    <div id="escribe">
+      <h2>Ahora escribe la palabra</h2>
+      <input id="respuesta" type="text" autocomplete="off" autocapitalize="off" placeholder="Escribe aquí" onkeydown="if(event.key==='Enter')revisar()">
+      <div class="acciones">
+        <button class="btn" onclick="revisar()">✅ Revisar</button>
+        <button class="btn secundario" onclick="escucharPalabra()">🔊 Escuchar</button>
+      </div>
+      <p id="retro"></p>
+      <p class="pista" id="pista"></p>
+    </div>
+  </section>
+
+  <section class="tarjeta">
+    <h2>Palabras</h2>
+    <div class="acciones" style="margin:0 0 6px"><button class="btn secundario" onclick="verTodas()">Ver todas</button></div>
+    <p class="etiqueta">Toca una carretilla para ver sus palabras, o toca una palabra para armarla y leerla.</p>
+    <div class="listapal" id="listaPal"></div>
+  </section>
+</div>
+
+<script>
+  const FAMILIAS = [
+    { nombre: "P (Papá, Pepe)", silabas: ["pa", "pe", "pi", "po", "pu"], palabras: [
+        { syl: ["pa", "pa"], palabra: "papa", icono: "🥔" },
+        { syl: ["pe", "pe"], palabra: "pepe", icono: "👦" },
+        { syl: ["e", "pa"], palabra: "epa", icono: "👋" }
+    ]},
+    { nombre: "M (Mamá, Ema)", silabas: ["ma", "me", "mi", "mo", "mu"], palabras: [
+        { syl: ["a", "mo"], palabra: "amo", icono: "💬" },
+        { syl: ["ma", "ma"], palabra: "mamá", icono: "👩" },
+        { syl: ["e", "ma"], palabra: "ema", icono: "👧" },
+        { syl: ["mi", "mo"], palabra: "mimo", icono: "🧸" },
+        { syl: ["e", "me"], palabra: "eme", icono: "🔤" },
+        { syl: ["a", "ma"], palabra: "ama", icono: "❤️" },
+        { syl: ["ma", "pa"], palabra: "mapa", icono: "🗺️" }
+    ]},
+    { nombre: "N (Nena Ana)", silabas: ["na", "ne", "ni", "no", "nu"], palabras: [
+        { syl: ["na", "na"], palabra: "nana", icono: "👵" },
+        { syl: ["ne", "ne"], palabra: "nene", icono: "👶" },
+        { syl: ["a", "na"], palabra: "ana", icono: "🙋" },
+        { syl: ["ma", "no"], palabra: "mano", icono: "✋" },
+        { syl: ["pi", "no"], palabra: "pino", icono: "🌲" },
+        { syl: ["pe", "na"], palabra: "pena", icono: "😔" }
+    ]},
+    { nombre: "L (Lola y Lulú)", silabas: ["la", "le", "li", "lo", "lu"], palabras: [
+        { syl: ["li", "ma"], palabra: "lima", icono: "🍋" },
+        { syl: ["lu", "pa"], palabra: "lupa", icono: "🔍" },
+        { syl: ["la", "na"], palabra: "lana", icono: "🐑" },
+        { syl: ["mu", "la"], palabra: "mula", icono: "🫏" },
+        { syl: ["lu", "na"], palabra: "luna", icono: "🌙" },
+        { syl: ["pa", "la"], palabra: "pala", icono: "🥄" },
+        { syl: ["lu", "lu"], palabra: "lulu", icono: "🐶" }
+    ]},
+    { nombre: "T (Tito)", silabas: ["ta", "te", "ti", "to", "tu"], palabras: [
+        { syl: ["ma", "ta"], palabra: "mata", icono: "🌱" },
+        { syl: ["to", "ma"], palabra: "toma", icono: "🥤" },
+        { syl: ["tu", "na"], palabra: "tuna", icono: "🌵" },
+        { syl: ["ti", "to"], palabra: "tito", icono: "👦" },
+        { syl: ["la", "ta"], palabra: "lata", icono: "🥫" },
+        { syl: ["te", "la"], palabra: "tela", icono: "🧵" }
+    ]},
+    { nombre: "D (Daditos)", silabas: ["da", "de", "di", "do", "du"], palabras: [
+        { syl: ["da", "ma"], palabra: "dama", icono: "👸" },
+        { syl: ["de", "do"], palabra: "dedo", icono: "☝️" },
+        { syl: ["da", "do"], palabra: "dado", icono: "🎲" },
+        { syl: ["ni", "do"], palabra: "nido", icono: "🪺" },
+        { syl: ["do", "na"], palabra: "dona", icono: "🍩" },
+        { syl: ["lo", "do"], palabra: "lodo", icono: "🟫" }
+    ]},
+    { nombre: "S (Oso Susuú)", silabas: ["sa", "se", "si", "so", "su"], palabras: [
+        { syl: ["so", "pa"], palabra: "sopa", icono: "🍲" },
+        { syl: ["sa", "po"], palabra: "sapo", icono: "🐸" },
+        { syl: ["sa", "la"], palabra: "sala", icono: "🛋️" },
+        { syl: ["si", "no"], palabra: "sino", icono: "🔔" },
+        { syl: ["me", "sa"], palabra: "mesa", icono: "🪑" },
+        { syl: ["o", "so"], palabra: "oso", icono: "🐻" },
+        { syl: ["su", "su"], palabra: "susu", icono: "🐻" }
+    ]},
+    { nombre: "R (Tío Ramiro)", silabas: ["ra", "re", "ri", "ro", "ru"], palabras: [] },
+    { nombre: "Ñ (Tía Toña)", silabas: ["ña", "ñe", "ñi", "ño", "ñu"], palabras: [] },
+    { nombre: "H (Hugo)", silabas: ["ha", "he", "hi", "ho", "hu"], palabras: [] },
+    { nombre: "J (Jesús)", silabas: ["ja", "je", "ji", "jo", "ju"], palabras: [] },
+    { nombre: "C (Cuca)", silabas: ["ca", "ce", "ci", "co", "cu"], palabras: [] },
+    { nombre: "B (Bebita)", silabas: ["ba", "be", "bi", "bo", "bu"], palabras: [] },
+    { nombre: "F (Fifi)", silabas: ["fa", "fe", "fi", "fo", "fu"], palabras: [] },
+    { nombre: "G (Gogó)", silabas: ["ga", "ge", "gi", "go", "gu"], palabras: [] }
+  ];
+  const VOCALES = ["a", "e", "i", "o", "u"];
+
+  let famActual = 0;
+  let vistaFam = null;
+  let grupoFam = 0;
+  // Grupo 1: P, M, N, L, T, D, S. Grupo 2: R, Ñ, H, J, C, B, F, G.
+  function famsVisibles() {
+    return FAMILIAS.map((f, i) => i).filter(i => grupoFam === 0 ? i < 7 : grupoFam === 1 ? i >= 7 : true);
+  }
+  let tren = [];
+  let palabraActual = null;
+  let intentos = 0;
+  let vozElegida = null;
+  let listaVoces = [];
+  let escala = 1;
+
+  function cambiarReves() {
+    modoReves = !modoReves;
+    document.getElementById("btnReves").textContent = modoReves ? "🔄 Normal" : "🔄 Al revés";
+    render();
+  }
+
+  const TEMAS = [
+    { nombre: "claro", fondo: "#fff8e7", texto: "#2b2b2b", tarjeta: "#ffffff", primario: "#2a7ae2", acento: "#f5a623" },
+    { nombre: "oscuro", fondo: "#1d1f27", texto: "#f2f2f2", tarjeta: "#2a2d38", primario: "#5aa2ff", acento: "#ffb84d" },
+    { nombre: "verde", fondo: "#eef7ee", texto: "#1f3b24", tarjeta: "#ffffff", primario: "#2e8b57", acento: "#f9c74f" },
+    { nombre: "rosa", fondo: "#fdf0f5", texto: "#4a2a3a", tarjeta: "#ffffff", primario: "#d6457a", acento: "#ffb3c7" },
+    { nombre: "azul", fondo: "#e8f1fb", texto: "#1b2a3a", tarjeta: "#ffffff", primario: "#1d4ed8", acento: "#7dd3fc" }
+  ];
+  let temaActual = 0;
+
+  function aplicarTema() {
+    const t = TEMAS[temaActual];
+    const raiz = document.documentElement.style;
+    raiz.setProperty("--fondo", t.fondo);
+    raiz.setProperty("--texto", t.texto);
+    raiz.setProperty("--tarjeta", t.tarjeta);
+    raiz.setProperty("--primario", t.primario);
+    raiz.setProperty("--acento", t.acento);
+    raiz.setProperty("color-scheme", t.nombre === "oscuro" ? "dark" : "light");
+    const btn = document.getElementById("btnTema");
+    if (btn) btn.textContent = "🎨 Tema: " + t.nombre;
+  }
+
+  function cambiarTema() {
+    temaActual = (temaActual + 1) % TEMAS.length;
+    aplicarTema();
+  }
+
+  function probarSonido() {
+    hablar("Hola, vamos a aprender a leer", 0.8);
+  }
+
+  function cambiarModo() {
+    const celular = document.body.classList.toggle("celular");
+    document.getElementById("btnModo").textContent = celular ? "💻 Cambiar a PC" : "📱 Cambiar a celular";
+  }
+
+  function cambiarTam(d) {
+    escala = Math.min(2, Math.max(0.6, Math.round((escala + d) * 100) / 100));
+    document.querySelector(".contenedor").style.zoom = escala;
+  }
+
+  function cargarVoces() {
+    if (!("speechSynthesis" in window)) return;
+    const todas = speechSynthesis.getVoices();
+    if (!todas.length) return;
+    const espanol = todas.filter(v => v.lang.toLowerCase().startsWith("es"));
+    listaVoces = espanol.length ? espanol : todas;
+    const sel = document.getElementById("selVoz");
+    sel.innerHTML = listaVoces.map((v, i) => `<option value="${i}">${v.name} (${v.lang})</option>`).join("");
+    if (!vozElegida) vozElegida = listaVoces[0];
+  }
+
+  function elegirVoz(i) {
+    vozElegida = listaVoces[i];
+    hablar("Hola, así sueno con esta voz", 0.8);
+  }
+
+  const norm = s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+  const ACENTO = { a: "á", e: "é", i: "í", o: "ó", u: "ú" };
+  // Las sílabas de dos letras (consonante + vocal) se leen con acento para que la voz no las deletree.
+  // Sonidos que la voz no pronuncia bien tal como se escriben.
+  const EXCEPCIONES = { re: "rré", ha: "a", he: "e", hi: "i", ho: "o", hu: "u" };
+  function pronunciar(t) {
+    if (EXCEPCIONES[t]) return EXCEPCIONES[t];
+    if (/^[^aeiou][aeiou]$/i.test(t)) return t[0] + ACENTO[t[1].toLowerCase()];
+    if (/^[aeiou][^aeiou]$/i.test(t)) return ACENTO[t[0].toLowerCase()] + t[1];
+    return t;
+  }
+
+  function hablar(texto, velocidad = 0.8) {
+    if (!("speechSynthesis" in window)) {
+      document.getElementById("resultado").innerHTML = '<p class="mal">Este navegador no tiene voz. Prueba con Chrome o Safari.</p>';
+      return;
+    }
+    speechSynthesis.cancel();
+    speechSynthesis.resume();
+    const u = new SpeechSynthesisUtterance(pronunciar(texto));
+    u.lang = "es-MX";
+    u.volume = 1;
+    u.rate = velocidad;
+    const voz = speechSynthesis.getVoices().find(v => v.lang.toLowerCase().startsWith("es"));
+    if (vozElegida) u.voice = vozElegida;
+    else if (voz) u.voice = voz;
+    speechSynthesis.speak(u);
+  }
+
+  function carretilla(s, esVocal, resaltada = false) {
+    return `<button class="carretilla ${esVocal ? "vocal" : ""} ${resaltada ? "resaltada" : ""}" onclick="tocar('${s}')" aria-label="Carretilla ${s}">${s}</button>`;
+  }
+
+  function render() {
+    const fam = FAMILIAS[famActual];
+    document.getElementById("tabs").innerHTML = `<button class="tab ${grupoFam === 0 && vistaFam === null ? "activa" : ""}" onclick="verGrupo(0)">Primera familia</button><button class="tab ${grupoFam === 1 && vistaFam === null ? "activa" : ""}" onclick="verGrupo(1)">Segunda familia</button><button class="tab ${grupoFam === 2 && vistaFam === null ? "activa" : ""}" onclick="verGrupo(2)">Todas</button>` + FAMILIAS.map((f, i) => !famsVisibles().includes(i) ? "" :
+      `${i === 7 ? '<div style="width:100%"></div>' : ""}<button class="tab ${i === famActual && vistaFam !== null ? "activa" : ""}" onclick="cambiarFam(${i})">${f.nombre}</button>`
+    ).join("");
+    document.getElementById("vocales").innerHTML = VOCALES.map(v => carretilla(v, true)).join("");
+    document.getElementById("tituloFam").textContent = "Carretillas de todas las familias";
+    document.getElementById("silabas").innerHTML = FAMILIAS.map((f, i) => !famsVisibles().includes(i) ? "" :
+      `<div data-fam="${i}" style="display:flex;flex-direction:column;align-items:center;"><div class="grupo" style="flex-direction:column;">${f.silabas.map(s => carretilla(modoReves ? invertir(s) : s, false, i === famActual)).join("")}</div></div>`
+    ).join("");
+    document.getElementById("tren").innerHTML = tren.length
+      ? tren.map(s => `<span class="pieza">${s}</span>`).join("")
+      : `<span class="vacio">Toca las carretillas para armar una palabra</span>`;
+    mostrarBanco();
+  }
+
+  function tocar(s) {
+    const fi = FAMILIAS.findIndex(f => f.silabas.includes(s));
+    filtroFam = !modoReves && fi >= 0 ? fi : null;
+    filtroSil = !modoReves && fi < 0 ? s : null;
+    tren.push(s);
+    hablar(s, 0.7);
+    ocultarResultado();
+    render();
+    const piezas = document.querySelectorAll("#tren .pieza");
+    const ultima = piezas[piezas.length - 1];
+    if (ultima) {
+      ultima.classList.add("leyendo");
+      setTimeout(() => ultima.classList.remove("leyendo"), 700);
+    }
+  }
+
+  function buscar(arr) {
+    for (const p of PALABRAS_BANCO) {
+      if (p.syl.length === arr.length && p.syl.every((s, i) => s === arr[i])) return p;
+    }
+    for (const fam of FAMILIAS) {
+      for (const p of fam.palabras) {
+        if (p.syl.length === arr.length && p.syl.every((s, i) => s === arr[i])) return p;
+      }
+    }
+    return null;
+  }
+
+  function juntar() {
+    if (!tren.length) {
+      document.getElementById("resultado").innerHTML = `<p>Primero toca algunas carretillas.</p>`;
+      return;
+    }
+    const pal = tren.join("");
+    const encontrada = buscar(tren);
+    if (encontrada) {
+      palabraActual = encontrada;
+      intentos = 0;
+      document.getElementById("resultado").innerHTML = `
+        <div class="icono">${encontrada.icono}</div>
+        <div class="gran">${encontrada.palabra}</div>
+        <p class="ok">¡Muy bien! Se lee: ${encontrada.syl.join("-")}</p>`;
+      document.getElementById("escribe").style.display = "block";
+      document.getElementById("respuesta").value = "";
+      document.getElementById("retro").textContent = "";
+      document.getElementById("pista").textContent = "";
+      hablar(encontrada.palabra, 0.7);
+      setTimeout(() => document.getElementById("respuesta").focus(), 300);
+    } else {
+      palabraActual = null;
+      document.getElementById("escribe").style.display = "none";
+      document.getElementById("resultado").innerHTML = `
+        <div class="gran">${pal}</div>
+        <p>Así se lee esta combinación. ¡Sigue combinando!</p>`;
+      hablar(pal, 0.7);
+    }
+  }
+
+  function repetirTren() {
+    if (tren.length) hablar(tren.join(""), 0.7);
+  }
+
+  function cargarPalabra(f, i) {
+    famActual = f;
+    tren = [...FAMILIAS[f].palabras[i].syl];
+    render();
+    juntar();
+  }
+
+  const PALABRAS_BANCO = [
+    { syl: ["pa", "pa"], palabra: "papa", icono: "🥔" },
+    { syl: ["pe", "pe"], palabra: "pepe", icono: "👦" },
+    { syl: ["e", "pa"], palabra: "epa", icono: "👋" },
+    { syl: ["ma", "pa"], palabra: "mapa", icono: "🗺️" },
+    { syl: ["ma", "ma"], palabra: "mamá", icono: "👩" },
+    { syl: ["e", "ma"], palabra: "ema", icono: "👧" },
+    { syl: ["a", "mo"], palabra: "amo", icono: "💬" },
+    { syl: ["mi", "mo"], palabra: "mimo", icono: "🧸" },
+    { syl: ["na", "na"], palabra: "nana", icono: "👵" },
+    { syl: ["ne", "ne"], palabra: "nene", icono: "👶" },
+    { syl: ["a", "na"], palabra: "ana", icono: "🙋" },
+    { syl: ["ma", "no"], palabra: "mano", icono: "✋" },
+    { syl: ["pi", "no"], palabra: "pino", icono: "🌲" },
+    { syl: ["li", "ma"], palabra: "lima", icono: "🍋" },
+    { syl: ["lu", "pa"], palabra: "lupa", icono: "🔍" },
+    { syl: ["lu", "na"], palabra: "luna", icono: "🌙" },
+    { syl: ["la", "na"], palabra: "lana", icono: "🐑" },
+    { syl: ["lu", "lu"], palabra: "lulu", icono: "🐶" },
+    { syl: ["pa", "la"], palabra: "pala", icono: "🥄" },
+    { syl: ["ma", "ta"], palabra: "mata", icono: "🌱" },
+    { syl: ["to", "ma"], palabra: "toma", icono: "🥤" },
+    { syl: ["tu", "na"], palabra: "tuna", icono: "🌵" },
+    { syl: ["ti", "to"], palabra: "tito", icono: "👦" },
+    { syl: ["da", "ma"], palabra: "dama", icono: "👸" },
+    { syl: ["de", "do"], palabra: "dedo", icono: "☝️" },
+    { syl: ["da", "do"], palabra: "dado", icono: "🎲" },
+    { syl: ["ni", "do"], palabra: "nido", icono: "🪺" },
+    { syl: ["do", "na"], palabra: "dona", icono: "🍩" },
+    { syl: ["so", "pa"], palabra: "sopa", icono: "🍲" },
+    { syl: ["sa", "po"], palabra: "sapo", icono: "🐸" }
+  ];
+  let filtroSil = null;
+  let filtroFam = null;
+
+  // 30 palabras por familia: primero las reales que se pueden formar con las sílabas ya aprendidas,
+  // y después combinaciones de sílabas para practicar la lectura.
+  function palabrasDeFamilia(i) {
+    const fam = FAMILIAS[i].silabas;
+    const disponibles = [...FAMILIAS.slice(0, i + 1).flatMap(f => f.silabas), ...VOCALES];
+    const reales = PALABRAS_BANCO
+      .filter(p => p.syl.some(s => fam.includes(s)) && p.syl.every(s => disponibles.includes(s)))
+      .map(p => ({ syl: p.syl, palabra: p.palabra, icono: p.icono }));
+    const usados = new Set(reales.map(p => p.palabra));
+    const combinadas = [];
+    for (const a of disponibles) {
+      for (const b of disponibles) {
+        const w = a + b;
+        if ((fam.includes(a) || fam.includes(b)) && !usados.has(w)) {
+          usados.add(w);
+          combinadas.push({ syl: [a, b], palabra: w, icono: "" });
+        }
+      }
+    }
+    return [...reales, ...combinadas].slice(0, 30);
+  }
+
+  function mostrarBanco() {
+    const lista = filtroFam !== null ? palabrasDeFamilia(filtroFam) : filtroSil ? PALABRAS_BANCO.filter(p => p.syl.includes(filtroSil)) : PALABRAS_BANCO;
+    document.getElementById("listaPal").innerHTML = lista.length
+      ? lista.map(p => `<button class="pal" onclick="usarPalabra('${p.syl.join(',')}')">${p.icono} ${p.syl.join("-")}</button>`).join("")
+      : `<p class="etiqueta">No hay palabras con esta sílaba todavía.</p>`;
+  }
+
+  function usarPalabra(str) {
+    tren = str.split(",");
+    ocultarResultado();
+    render();
+    juntar();
+  }
+
+  function verTodas() {
+    filtroSil = null;
+    filtroFam = null;
+    mostrarBanco();
+  }
+
+  let modoReves = false;
+  function invertir(s) {
+    return s.split("").reverse().join("");
+  }
+
+  const FRASES = [
+    "La carretilla del papá Pepe",
+    "La carretilla de la mamá Ema",
+    "La carretilla de la nena Ana",
+    "La carretilla de Lola y Lulú",
+    "La carretilla de Tito",
+    "La carretilla de Daditos",
+    "La carretilla del oso Susuú",
+    "La carretilla del tío Ramiro",
+    "La carretilla de la tía Toña",
+    "La carretilla de Hugo",
+    "La carretilla de Jesús",
+    "La carretilla de Cuca",
+    "La carretilla de Bebita",
+    "La carretilla del perro Fifi",
+    "La carretilla del gato Gogó"
+  ];
+  let lecturaId = 0;
+  function leerFamilia(i, alTerminar) {
+    if (!("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    speechSynthesis.resume();
+    const id = ++lecturaId;
+    const base = FAMILIAS[i].silabas.map(s => modoReves ? invertir(s) : s);
+    const silabas = base;
+    let k = 0;
+    function siguiente() {
+      if (id !== lecturaId) return;
+      if (k >= silabas.length) {
+        if (alTerminar) alTerminar();
+        return;
+      }
+      const s = silabas[k];
+      const col = document.querySelector("#silabas > div[data-fam='" + i + "']");
+      const botones = col ? col.querySelectorAll(".carretilla") : [];
+      botones.forEach(b => b.classList.remove("leyendo"));
+      if (botones[k % base.length]) botones[k % base.length].classList.add("leyendo");
+      k++;
+      const u = new SpeechSynthesisUtterance(pronunciar(s));
+      u.lang = "es-MX";
+      u.rate = 0.85;
+      u.volume = 1;
+      if (vozElegida) u.voice = vozElegida;
+      u.onend = () => {
+        if (botones[(k - 1) % base.length]) botones[(k - 1) % base.length].classList.remove("leyendo");
+        setTimeout(siguiente, 300);
+      };
+      speechSynthesis.speak(u);
+    }
+    const fr = new SpeechSynthesisUtterance(FRASES[i]);
+    fr.lang = "es-MX";
+    fr.rate = 0.8;
+    fr.volume = 1;
+    if (vozElegida) fr.voice = vozElegida;
+    fr.onend = () => { if (id === lecturaId) siguiente(); };
+    speechSynthesis.speak(fr);
+  }
+
+  // Lee y ilumina en verde cada familia del grupo elegido, una por una.
+  function leerGrupo() {
+    const lista = famsVisibles();
+    let n = 0;
+    render();
+    function siguiente() {
+      if (n >= lista.length) return;
+      const i = lista[n++];
+      famActual = i;
+      document.querySelectorAll("#silabas .carretilla.resaltada").forEach(b => b.classList.remove("resaltada"));
+      const col = document.querySelector("#silabas > div[data-fam='" + i + "']");
+      if (col) col.querySelectorAll(".carretilla").forEach(b => b.classList.add("resaltada"));
+      leerFamilia(i, siguiente);
+    }
+    siguiente();
+  }
+
+  function verGrupo(g) {
+    grupoFam = g;
+    vistaFam = null;
+    render();
+  }
+
+  function verTodasFam() {
+    vistaFam = null;
+    render();
+  }
+
+  function siguienteFam() {
+    grupoFam = grupoFam === 0 ? 1 : 0;
+    vistaFam = null;
+    famActual = famsVisibles()[0];
+    document.getElementById("btnSig").textContent = grupoFam === 0 ? "➡️ Siguiente familia" : "⬅️ Primeras familias";
+    render();
+  }
+
+  function cambiarFam(i) {
+    famActual = i;
+    vistaFam = i;
+    grupoFam = i < 7 ? 0 : 1;
+    tren = [];
+    palabraActual = null;
+    ocultarResultado();
+    render();
+    leerFamilia(i);
+  }
+
+  function borrar() {
+    tren = [];
+    palabraActual = null;
+    ocultarResultado();
+    render();
+  }
+
+  function ocultarResultado() {
+    document.getElementById("resultado").innerHTML = "";
+    document.getElementById("escribe").style.display = "none";
+  }
+
+  function escucharPalabra() {
+    if (palabraActual) hablar(palabraActual.palabra, 0.7);
+  }
+
+  function revisar() {
+    if (!palabraActual) return;
+    const r = document.getElementById("respuesta").value;
+    const retro = document.getElementById("retro");
+    const pista = document.getElementById("pista");
+    if (!r.trim()) {
+      retro.innerHTML = `<span class="mal">Escribe la palabra primero.</span>`;
+      return;
+    }
+    if (norm(r) === norm(palabraActual.palabra)) {
+      retro.innerHTML = `<span class="ok">¡Excelente! Escribiste bien "${palabraActual.palabra}" 🎉</span>`;
+      pista.textContent = "";
+      hablar("¡Muy bien! " + palabraActual.palabra, 0.8);
+    } else {
+      intentos++;
+      retro.innerHTML = `<span class="mal">Casi. Inténtalo otra vez.</span>`;
+      if (intentos >= 2) {
+        pista.textContent = "Pista: " + palabraActual.syl.join("-");
+        hablar(palabraActual.syl.join(", "), 0.7);
+      }
+    }
+  }
+
+  render();
+  cargarVoces();
+  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = cargarVoces;
+</script>
+</body>
+</html>
