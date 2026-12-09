@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fábrica de Sopas de Letras</title>
+<style>
+:root{--navy:#172554;--blue:#2563eb;--purple:#7c3aed;--pink:#db2777;--green:#15803d;--orange:#ea580c;--bg:#f4f7ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#dbeafe,#f5f3ff 55%,#cffafe);font-family:Arial,sans-serif;color:var(--navy)}
+header{background:linear-gradient(120deg,#1d4ed8,#7c3aed,#db2777);color:white;text-align:center;padding:25px 14px}header h1{margin:0;font-size:clamp(1.8rem,4vw,2.8rem)}header p{margin:8px 0 0}
+main{max-width:1200px;margin:20px auto;padding:0 14px 35px}.panel{background:#ffffffed;border:1px solid #dbeafe;border-radius:20px;padding:18px;margin-bottom:16px;box-shadow:0 8px 24px #1e3a8a12}
+h2{margin:0 0 12px;font-size:1.25rem}.hint{color:#475569;font-size:.92rem;line-height:1.45}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:9px}button,select,input,textarea{font:inherit}button{border:0;border-radius:11px;padding:10px 13px;font-weight:700;cursor:pointer;transition:.12s}button:hover{filter:brightness(.96);transform:translateY(-1px)}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+.primary{background:var(--blue);color:white}.purple{background:var(--purple);color:white}.green{background:var(--green);color:white}.orange{background:var(--orange);color:white}.pink{background:var(--pink);color:white}.light{background:#e0e7ff;color:#1e3a8a}.dark{background:#172554;color:white}
+.word-area{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.word-row{display:flex;gap:5px;align-items:center}.word-row input{width:100%;min-width:0;border:1px solid #cbd5e1;border-radius:9px;padding:9px;background:white}.word-row .remove{padding:7px 10px;background:#fee2e2;color:#991b1b}
+.settings{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:13px}.settings label{display:flex;align-items:center;gap:7px;font-weight:600}.settings select,.settings input[type=number]{border:1px solid #cbd5e1;border-radius:9px;padding:8px;background:white;max-width:140px}
+.status{min-height:22px;font-weight:bold;color:#166534;margin-top:10px}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,300px);gap:18px;align-items:start}
+.grid-wrap{overflow:auto;text-align:center;padding:8px}.letter-grid{display:inline-grid;gap:2px;padding:8px;background:#c7d2fe;border:2px solid #a5b4fc;border-radius:10px;user-select:none;touch-action:manipulation}
+.cell{display:flex;align-items:center;justify-content:center;background:white;border-radius:3px;font-weight:800;cursor:pointer;line-height:1;color:#172554;user-select:none}
+.cell.selected{background:#fde68a!important;color:#92400e}.cell.found{background:#bbf7d0!important;color:#166534}.cell.preview{background:#bfdbfe!important}
+.word-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;list-style:none;margin:0;padding:0}.word-list li{padding:7px 9px;border-radius:8px;background:#f1f5f9;overflow-wrap:anywhere;font-weight:600}.word-list li.found-word{text-decoration:line-through;background:#dcfce7;color:#166534}
+.puzzle-title{text-align:center;margin:0 0 8px}.student-line{margin:10px 0 16px;display:flex;gap:15px;flex-wrap:wrap}.student-line span{flex:1;min-width:180px;border-bottom:1px solid #64748b;padding:5px}
+#hintText{font-size:.9rem;color:#475569;margin-top:10px}.print-only{display:none}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.word-area{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.word-area{grid-template-columns:1fr}.panel{padding:13px}.cell{font-size:12px!important}}
+@media print{
+ @page{margin:12mm}body{background:white;color:#111}header{background:white;color:#111;padding:0 0 10px;border-bottom:2px solid #111}header h1{font-size:20pt}header p,.no-print,.status,#hintText{display:none!important}main{margin:0;padding:0;max-width:none}.panel{box-shadow:none;border:0;border-radius:0;padding:8px 0;margin:0}.layout{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px}.letter-grid{gap:1px;background:white;border:1px solid #333;padding:3px}.cell{background:white!important;color:#111!important;border-radius:0;font-weight:700}.word-list{grid-template-columns:1fr 1fr;gap:4px}.word-list li{background:white!important;color:#111!important;text-decoration:none!important;padding:2px;font-size:9pt}.print-only{display:block}.puzzle-title{font-size:16pt}.student-line{margin:10px 0}.cell.found,.cell.selected{background:white!important;color:#111!important}
+}
+</style>
+</head>
+<body>
+<header><h1>🔎 Fábrica de Sopas de Letras</h1><p>Escribe hasta 30 palabras, personaliza tu reto y crea una ficha lista para imprimir.</p></header>
+<main>
+<section class="panel no-print">
+<h2>1. Escribe tus palabras</h2>
+<p class="hint">Puedes agregar hasta 30 palabras. Se aceptan acentos y espacios; el generador las colocará sin espacios dentro de la cuadrícula. Las palabras se ocultan en horizontal, vertical y diagonal, también al revés.</p>
+<div class="controls" style="margin-bottom:12px">
+<button class="primary" id="add">＋ Agregar palabra</button><button class="light" id="example">✨ Cargar ejemplo</button><button class="light" id="clearWords">Borrar todas</button><span id="wordCount" style="font-weight:bold">0 / 30 palabras</span>
+</div>
+<div class="word-area" id="wordArea"></div>
+<div class="settings">
+<label>Tamaño de cuadrícula <select id="size"><option value="auto">Automático</option><option value="10">10 × 10</option><option value="12">12 × 12</option><option value="15" selected>15 × 15</option><option value="18">18 × 18</option><option value="20">20 × 20</option><option value="25">25 × 25</option><option value="30">30 × 30</option></select></label>
+<label>Dificultad <select id="difficulty"><option value="easy">Fácil</option><option value="medium" selected>Media</option><option value="hard">Difícil</option></select></label>
+<label><input type="checkbox" id="diagonal" checked> Diagonales</label>
+<label><input type="checkbox" id="reverse" checked> Palabras al revés</label>
+<label><input type="checkbox" id="showSolution"> Mostrar solución al imprimir</label>
+</div>
+<div class="controls" style="margin-top:15px">
+<button class="purple" id="generate">🎲 Generar sopa</button><button class="green" id="print">🖨️ Imprimir / guardar PDF</button><button class="orange" id="new">↻ Nueva distribución</button><button class="dark" id="solve">👁 Mostrar solución</button>
+</div>
+<div id="status" class="status" role="status"></div>
+</section>
+<section class="panel" id="printArea">
+<div class="print-only"><div class="student-line"><span>Nombre: </span><span>Grupo: </span><span>Fecha: </span></div></div>
+<h2 class="puzzle-title" id="puzzleTitle">Mi sopa de letras</h2>
+<div class="layout">
+<div class="grid-wrap"><div id="grid" class="letter-grid" aria-label="Sopa de letras"></div><div id="hintText">Pulsa una letra inicial y luego la letra final para seleccionar una palabra.</div></div>
+<aside><h2>Palabras por encontrar</h2><ul class="word-list" id="wordList"></ul><p class="hint" id="foundInfo">Encontradas: 0 de 0</p></aside>
+</div>
+</section>
+<section class="panel no-print">
+<h2>🚀 Mejoras incluidas</h2>
+<ul>
+<li><b>Hasta 30 palabras:</b> agrega o elimina casillas de palabras cuando quieras.</li>
+<li><b>Cuadrícula adaptable:</b> el tamaño automático toma en cuenta la palabra más larga y la cantidad de palabras.</li>
+<li><b>Dificultad configurable:</b> elige si se permiten diagonales y palabras al revés.</li>
+<li><b>Interactiva:</b> selecciona la primera y la última letra para marcar una palabra encontrada; también funciona con pantalla táctil.</li>
+<li><b>Solución y ficha imprimible:</b> revela las ubicaciones y prepara una versión para papel o PDF.</li>
+<li><b>Diseño adaptable:</b> se ajusta a computadoras, tabletas y teléfonos.</li>
+</ul>
+<h2 style="margin-top:18px">💡 Mejoras recomendadas para una versión avanzada</h2>
+<ul>
+<li>Crear una clave de respuestas en una segunda página para el docente.</li>
+<li>Agregar cronómetro, puntaje y medallas para convertirla en reto de clase.</li>
+<li>Permitir guardar y volver a abrir listas de vocabulario por tema.</li>
+<li>Incluir categorías como Ciencias, Español, Matemáticas, Historia y vocabulario en inglés.</li>
+</ul>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const MAX_WORDS=30;let words=[],placements=[],solutionShown=false,selectedStart=null,found=new Set(),gridData=[];
+const clean=s=>s.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/[^A-ZÑ]/g,'');
+function addWord(value=''){if(words.length>=MAX_WORDS){setStatus('Ya llegaste al límite de 30 palabras.',true);return}words.push(value);renderInputs()}
+function renderInputs(){ $('wordCount').textContent=`${words.length} / ${MAX_WORDS} palabras`; $('add').disabled=words.length>=MAX_WORDS;$('add').style.opacity=words.length>=MAX_WORDS?'.5':'1';
+ $('wordArea').innerHTML=words.map((w,i)=>`<div class="word-row"><input type="text" maxlength="45" aria-label="Palabra ${i+1}" placeholder="Palabra ${i+1}" value="${escapeAttr(w)}" data-word="${i}"><button class="remove" title="Eliminar palabra ${i+1}" data-remove="${i}">×</button></div>`).join('');
+}
+function escapeAttr(s){return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function setStatus(msg,bad=false){$('status').textContent=msg;$('status').style.color=bad?'#b91c1c':'#166534'}
+$('wordArea').addEventListener('input',e=>{if(e.target.dataset.word!==undefined)words[Number(e.target.dataset.word)]=e.target.value});
+$('wordArea').addEventListener('click',e=>{if(e.target.dataset.remove!==undefined){words.splice(Number(e.target.dataset.remove),1);renderInputs()}});
+$('add').addEventListener('click',()=>addWord());
+$('clearWords').addEventListener('click',()=>{words=[];renderInputs();$('grid').innerHTML='';$('wordList').innerHTML='';setStatus('Lista borrada. Agrega nuevas palabras.')});
+$('example').addEventListener('click',()=>{words=['MARIPOSA','ABEJA','FLORES','JARDIN','POLEN','NATURALEZA','INSECTO','HOTEL ENTOMOLOGICO','CUIDADO','PLANTAS','MIEL','ALIMENTO'];renderInputs();generate()});
+function randomInt(n){return Math.floor(Math.random()*n)}
+function chooseSize(cleanWords){let opt=$('size').value;if(opt!=='auto')return Number(opt);let longest=Math.max(8,...cleanWords.map(w=>w.length));return Math.min(30,Math.max(10,longest+2,Math.ceil(Math.sqrt(cleanWords.reduce((s,w)=>s+w.length,0)*1.65))))}
+function dirs(){let d=[[0,1],[1,0]];if($('diagonal').checked)d.push([1,1],[1,-1]);if($('reverse').checked){d=d.concat(d.map(([r,c])=>[-r,-c]))}return d}
+function build(){
+ const cleanWords=words.map((raw,i)=>({raw:raw.trim(),word:clean(raw),index:i})).filter(x=>x.word);
+ if(!cleanWords.length){setStatus('Escribe al menos una palabra antes de generar.',true);return false}
+ const duplicates=cleanWords.filter((x,i)=>cleanWords.findIndex(y=>y.word===x.word)!==i);
+ const size=chooseSize(cleanWords);
+ const tooLong=cleanWords.filter(x=>x.word.length>size);
+ if(tooLong.length){setStatus(`La cuadrícula ${size}×${size} no admite: ${tooLong.map(x=>x.raw).join(', ')}. Elige un tamaño mayor o Automático.`,true);return false}
+ let board,placed,ok=false,tries=0;
+ while(!ok&&tries<35){tries++;board=Array.from({length:size},()=>Array(size).fill(''));placed=[];ok=true;
+   const sorted=[...cleanWords].sort((a,b)=>b.word.length-a.word.length);
+   for(const item of sorted){let candidates=[];
+     for(let r=0;r<size;r++)for(let c=0;c<size;c++)for(const [dr,dc] of dirs()){
+       const endR=r+dr*(item.word.length-1),endC=c+dc*(item.word.length-1);
+       if(endR<0||endR>=size||endC<0||endC>=size)continue;
+       let score=0,valid=true;
+       for(let k=0;k<item.word.length;k++){let rr=r+dr*k,cc=c+dc*k,ch=board[rr][cc];if(ch&&ch!==item.word[k]){valid=false;break}if(ch===item.word[k])score++}
+       if(valid)candidates.push({r,c,dr,dc,score});
+     }
+     if(!candidates.length){ok=false;break}
+     candidates.sort((a,b)=>b.score-a.score);let pool=candidates.slice(0,Math.min(candidates.length,Math.max(10,Math.floor(candidates.length*.18))));let p=pool[randomInt(pool.length)];
+     for(let k=0;k<item.word.length;k++)board[p.r+p.dr*k][p.c+p.dc*k]=item.word[k];
+     placed.push({...item,...p});
+   }
+ }
+ if(!ok){setStatus('No se pudieron acomodar todas las palabras con esta configuración. Prueba una cuadrícula mayor o desactiva diagonales/palabras al revés.',true);return false}
+ for(let r=0;r<size;r++)for(let c=0;c<size;c++)if(!board[r][c])board[r][c]=String.fromCharCode(65+randomInt(26));
+ gridData=board;placements=placed;found=new Set();selectedStart=null;solutionShown=false;
+ $('puzzleTitle').textContent='Mi sopa de letras';renderGrid();renderWordList();
+ let msg=`¡Sopa creada! ${cleanWords.length} palabras en una cuadrícula de ${size} × ${size}.`;
+ if(duplicates.length)msg+=` Aviso: hay palabras repetidas (${[...new Set(duplicates.map(x=>x.raw))].join(', ')}).`;
+ setStatus(msg);return true;
+}
+function generate(){build()}
+function renderGrid(){
+ const size=gridData.length;let cell=Math.max(19,Math.min(34,Math.floor(540/size)));
+ $('grid').style.gridTemplateColumns=`repeat(${size}, ${cell}px)`;$('grid').style.gridTemplateRows=`repeat(${size}, ${cell}px)`;
+ $('grid').innerHTML=gridData.map((row,r)=>row.map((ch,c)=>`<div class="cell ${isFoundCell(r,c)?'found':''} ${solutionShown&&isAnswerCell(r,c)?'preview':''}" style="width:${cell}px;height:${cell}px;font-size:${Math.max(10,Math.min(18,cell*.55))}px" data-r="${r}" data-c="${c}">${ch}</div>`).join('')).join('');
+}
+function isAnswerCell(r,c){return placements.some(p=>Array.from(p.word).some((_,k)=>p.r+p.dr*k===r&&p.c+p.dc*k===c))}
+function isFoundCell(r,c){return placements.some(p=>found.has(p.word+'#'+p.index)&&Array.from(p.word).some((_,k)=>p.r+p.dr*k===r&&p.c+p.dc*k===c))}
+function renderWordList(){const valid=words.map((raw,i)=>({raw:raw.trim(),word:clean(raw),index:i})).filter(x=>x.word);
+ $('wordList').innerHTML=valid.map(x=>`<li class="${found.has(x.word+'#'+x.index)?'found-word':''}">${escapeAttr(x.raw)}</li>`).join('');
+ $('foundInfo').textContent=`Encontradas: ${found.size} de ${valid.length}`;}
+function cellFromEvent(e){let el=e.target.closest('.cell');return el?{r:Number(el.dataset.r),c:Number(el.dataset.c)}:null}
+$('grid').addEventListener('click',e=>{let p=cellFromEvent(e);if(!p||solutionShown)return;if(!selectedStart){selectedStart=p;$('hintText').textContent='Ahora pulsa la letra final de la palabra.';$('grid').querySelector(`[data-r="${p.r}"][data-c="${p.c}"]`)?.classList.add('selected');return}
+ const dr=p.r-selectedStart.r,dc=p.c-selectedStart.c;let aligned=dr===0||dc===0||Math.abs(dr)===Math.abs(dc);
+ if(!aligned||(!dr&&!dc)){selectedStart=p;renderGrid();$('grid').querySelector(`[data-r="${p.r}"][data-c="${p.c}"]`)?.classList.add('selected');$('hintText').textContent='Elige una letra en la misma fila, columna o diagonal.';return}
+ const sr=Math.sign(dr),sc=Math.sign(dc),len=Math.max(Math.abs(dr),Math.abs(dc))+1;let selected='';for(let k=0;k<len;k++)selected+=gridData[selectedStart.r+sr*k][selectedStart.c+sc*k];
+ let match=placements.find(x=>x.word===selected||x.word===selected.split('').reverse().join(''));
+ if(match){found.add(match.word+'#'+match.index);renderGrid();renderWordList();$('hintText').textContent='¡Muy bien! Encontraste una palabra.';if(found.size===placements.length)setStatus('🎉 ¡Excelente! Encontraste todas las palabras.')}
+ else{$('hintText').textContent='Esa selección no coincide. ¡Intenta otra vez!';renderGrid()}
+ selectedStart=null;
+});
+$('generate').addEventListener('click',generate);$('new').addEventListener('click',generate);
+$('solve').addEventListener('click',()=>{solutionShown=!solutionShown;$('solve').textContent=solutionShown?'🙈 Ocultar solución':'👁 Mostrar solución';renderGrid();$('hintText').textContent=solutionShown?'Solución marcada en azul.':'Pulsa una letra inicial y luego la letra final para seleccionar una palabra.'});
+$('print').addEventListener('click',()=>{if(!gridData.length){setStatus('Primero genera una sopa de letras.',true);return}const old=solutionShown;solutionShown=$('showSolution').checked;renderGrid();window.print();solutionShown=old;renderGrid()});
+$('size').addEventListener('change',()=>{if(gridData.length)generate()});
+$('difficulty').addEventListener('change',()=>{let v=$('difficulty').value;if(v==='easy'){$('diagonal').checked=false;$('reverse').checked=false}else if(v==='medium'){$('diagonal').checked=true;$('reverse').checked=false}else{$('diagonal').checked=true;$('reverse').checked=true}if(gridData.length)generate()});
+['diagonal','reverse'].forEach(id=>$(id).addEventListener('change',()=>{if(gridData.length)generate()}));
+for(let i=0;i<8;i++)addWord();
+words=['MARIPOSA','ABEJA','FLORES','JARDIN','POLEN','INSECTO','PLANTAS','NATURALEZA'];renderInputs();generate();
+</script>
+</body></html>
