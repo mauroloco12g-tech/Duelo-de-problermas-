@@ -38,9 +38,11 @@ svg.pizza{width:min(100%,330px);height:auto;overflow:visible;touch-action:none}
 .compareChoice{min-width:125px}
 footer{text-align:center;padding:0 12px 20px;font-weight:bold;color:#594c8a}
 @media(max-width:760px){.layout{grid-template-columns:1fr}.toolbar button{flex:1 1 40%}.pizza-wrap{min-height:230px}}
+.btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
 </style>
 </head>
 <body>
+ <button onclick="history.back()" class="btn-regresar">Regresar</button>
 <header><h1>🍕 ¡PIZZA DE FRACCIONES! 🍕</h1><p>Arrastra las piezas, arma la pizza y descubre las fracciones</p></header>
 <main>
  <section class="toolbar">
