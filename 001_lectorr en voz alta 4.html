@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Lector de Voz con PDF, Word y Texto</title>
+    <!-- Librerías para leer PDF y DOCX -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: auto; background-color: #f4f4f9; }
+        h2 { color: #333; }
+        textarea { width: 100%; height: 150px; margin-bottom: 15px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        .file-upload { margin-bottom: 15px; background: #e9ecef; padding: 15px; border-radius: 4px; border: 2px dashed #007bff; text-align: center; transition: background 0.2s, border-color 0.2s; }
+        .file-upload.dragover { background: #d0e5ff; border-color: #0056b3; }
+        .file-upload small { display: block; margin-top: 8px; color: #555; }
+        .status { margin-bottom: 10px; font-size: 14px; color: #0056b3; min-height: 18px; }
+        .controls { margin-bottom: 15px; background: #fff; padding: 15px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .controls label { display: block; margin-top: 10px; font-weight: bold; }
+        .controls select, .controls input { width: 100%; margin-top: 5px; }
+        .buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+        button { flex: 1; min-width: 100px; padding: 10px; font-size: 16px; cursor: pointer; background-color: #007bff; color: white; border: none; border-radius: 4px; transition: background 0.3s; }
+        button:hover { background-color: #0056b3; }
+        button:nth-child(2) { background-color: #ffc107; color: black; }
+        button:nth-child(2):hover { background-color: #e0a800; }
+        button:nth-child(3) { background-color: #28a745; color: white; }
+        button:nth-child(3):hover { background-color: #218838; }
+        button:nth-child(4) { background-color: #dc3545; color: white; }
+        button:nth-child(4):hover { background-color: #bd2130; }
+        button:nth-child(5) { background-color: #6c757d; color: white; }
+        button:nth-child(5):hover { background-color: #545b62; }
+    </style>
+</head>
+<body>
+
+    <h2>Lector de Texto y Documentos</h2>
+    
+    <div class="file-upload" id="dropZone">
+        <label for="fileInput">Selecciona o arrastra un archivo:</label>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md,.csv,.json,.html,.htm,.xml,.log,.js,.css,.py">
+        <small>Compatible con PDF, DOCX (Word), TXT, MD, CSV, JSON, HTML, código y más.</small>
+    </div>
+
+    <div class="status" id="statusMsg"></div>
+
+    <textarea id="textInput" placeholder="O pega aquí el texto que quieres escuchar..."></textarea>
+    
+    <div class="controls">
+        <label for="voiceSelect">Voz:</label>
+        <select id="voiceSelect"></select>
+        
+        <label for="rate">Velocidad:</label>
+        <input type="range" id="rate" min="0.5" max="2" value="1" step="0.1">
+        
+        <label for="pitch">Tono:</label>
+        <input type="range" id="pitch" min="0.5" max="1.5" value="1" step="0.1">
+    </div>
+
+    <div class="buttons">
+        <button onclick="speakText()">Leer</button>
+        <button onclick="pauseText()">Pausar</button>
+        <button onclick="continueText()">Continuar</button>
+        <button onclick="stopText()">Detener</button>
+        <button onclick="clearText()">Limpiar</button>
+    </div>
+
+    <script>
+        if (window['pdfjsLib']) {
+            pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
+
+        const synth = window.speechSynthesis;
+        let voices = [];
+        let isManualPause = false;
+        let currentUtterance = null;
+        let currentFullText = '';
+        let charCursor = 0;
+        let lastBoundaryIndex = 0;
+
+        const statusMsg = document.getElementById('statusMsg');
+
+        function populateVoices() {
+            voices = synth.getVoices();
+            const voiceSelect = document.getElementById('voiceSelect');
+            voiceSelect.innerHTML = '';
+            voices.forEach((voice) => {
+                const option = document.createElement('option');
+                option.textContent = `${voice.name} (${voice.lang})`;
+                option.setAttribute('value', voice.name);
+                if (voice.lang.includes('es')) {
+                    option.selected = true;
+                }
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        populateVoices();
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoices;
+        }
+
+        async function extractPdfText(file) {
+            const arrayBuffer = await file.arrayBuffer();
+            const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+            let fullText = '';
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                statusMsg.textContent = `Extrayendo texto de PDF: página ${i} de ${pdf.numPages}...`;
+                const page = await pdf.getPage(i);
+                const textContent = await page.getTextContent();
+                const pageText = textContent.items.map(item => item.str).join(' ');
+                fullText += pageText + '\n\n';
+            }
+
+            return fullText.trim();
+        }
+
+        async function extractDocxText(file) {
+            statusMsg.textContent = 'Extrayendo texto de documento Word (.docx)...';
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer: arrayBuffer });
+            return result.value.trim();
+        }
+
+        async function loadFileContent(file) {
+            if (!file) return;
+            const textArea = document.getElementById('textInput');
+            const lowerName = file.name.toLowerCase();
+
+            try {
+                if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
+                    textArea.value = await extractPdfText(file);
+                    statusMsg.textContent = `PDF cargado: ${file.name}`;
+                } else if (
+                    lowerName.endsWith('.docx') ||
+                    file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                ) {
+                    textArea.value = await extractDocxText(file);
+                    statusMsg.textContent = `Documento Word cargado: ${file.name}`;
+                } else if (lowerName.endsWith('.doc')) {
+                    statusMsg.textContent = '';
+                    alert('Los archivos .doc antiguos no se soportan directamente en el navegador; guárdalo como .docx o .txt.');
+                } else {
+                    const reader = new FileReader();
+                    reader.onload = function(event) {
+                        textArea.value = event.target.result;
+                        statusMsg.textContent = `Archivo cargado: ${file.name}`;
+                    };
+                    reader.readAsText(file);
+                }
+            } catch (error) {
+                console.error(error);
+                statusMsg.textContent = '';
+                alert('No se pudo leer el contenido de este archivo.');
+            }
+        }
+
+        const fileInput = document.getElementById('fileInput');
+        const dropZone = document.getElementById('dropZone');
+
+        fileInput.addEventListener('change', function(e) {
+            loadFileContent(e.target.files[0]);
+        });
+
+        dropZone.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', function() {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', function(e) {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const droppedFile = e.dataTransfer.files[0];
+            if (droppedFile) {
+                fileInput.files = e.dataTransfer.files;
+                loadFileContent(droppedFile);
+            }
+        });
+
+        function startReadingFromIndex(text, startIndex) {
+            const slice = text.slice(startIndex);
+            if (!slice.trim()) {
+                statusMsg.textContent = 'Lectura finalizada.';
+                return;
+            }
+
+            synth.cancel();
+            isManualPause = false;
+            currentFullText = text;
+            charCursor = startIndex;
+            lastBoundaryIndex = startIndex;
+
+            const utterance = new SpeechSynthesisUtterance(slice);
+            const voiceSelect = document.getElementById('voiceSelect');
+            utterance.voice = voices.find(v => v.name === voiceSelect.value);
+            utterance.rate = parseFloat(document.getElementById('rate').value);
+            utterance.pitch = parseFloat(document.getElementById('pitch').value);
+
+            utterance.onboundary = function(event) {
+                if (typeof event.charIndex === 'number') {
+                    lastBoundaryIndex = startIndex + event.charIndex;
+                }
+            };
+
+            utterance.onend = function() {
+                if (!isManualPause) {
+                    currentFullText = '';
+                    charCursor = 0;
+                    lastBoundaryIndex = 0;
+                    statusMsg.textContent = 'Lectura finalizada.';
+                }
+            };
+
+            currentUtterance = utterance;
+            statusMsg.textContent = 'Leyendo...';
+            synth.speak(utterance);
+        }
+
+        function speakText() {
+            const text = document.getElementById('textInput').value;
+            if (text.trim() !== '') {
+                startReadingFromIndex(text, 0);
+            }
+        }
+
+        function pauseText() {
+            if (synth.speaking && !synth.paused) {
+                isManualPause = true;
+                charCursor = lastBoundaryIndex;
+                synth.pause();
+                statusMsg.textContent = 'Lectura en pausa.';
+            }
+        }
+
+        function continueText() {
+            if (synth.paused) {
+                isManualPause = false;
+                synth.resume();
+                statusMsg.textContent = 'Continuando lectura...';
+
+                // Respaldo si el navegador ignora resume() o cortó la lectura al pausar
+                setTimeout(() => {
+                    if (!synth.speaking && currentFullText) {
+                        startReadingFromIndex(currentFullText, charCursor);
+                    }
+                }, 250);
+            } else if (isManualPause && currentFullText) {
+                startReadingFromIndex(currentFullText, charCursor);
+            }
+        }
+
+        function stopText() {
+            isManualPause = false;
+            currentFullText = '';
+            charCursor = 0;
+            lastBoundaryIndex = 0;
+            synth.cancel();
+            statusMsg.textContent = 'Lectura detenida.';
+        }
+
+        function clearText() {
+            stopText();
+            document.getElementById('textInput').value = '';
+            document.getElementById('fileInput').value = '';
+            statusMsg.textContent = '';
+        }
+    </script>
+</body>
+</html>
