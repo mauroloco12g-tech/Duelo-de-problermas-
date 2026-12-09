@@ -23,9 +23,12 @@ button,select,input{font:inherit}button{border:0;border-radius:12px;padding:11px
 @media(max-width:650px){.problems{grid-template-columns:1fr}.panel{padding:13px}.toolbar button{flex:1 1 42%}.problem{min-height:125px}}
 @media print{body{background:white;color:#111}.no-print,header p,#message,.stats,.footer-note{display:none!important}header{background:white;color:#111;padding:8px;border-bottom:2px solid #111}header h1{font-size:20pt}.panel{box-shadow:none;border:0;padding:5px;margin:0 0 8px}.problems{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.problem{border:1px solid #777;border-radius:4px;min-height:125px;padding:10px}.problem h3{color:#111}.solution{display:none!important}.answer{min-width:110px}.story{font-size:10pt}.equation{font-size:15pt}main{margin:0;max-width:none;padding:0}.print-title{display:block!important}}
 .print-title{display:none}
+ .btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
 </style>
 </head>
 <body>
+ <button onclick="history.back()" class="btn-regresar">Regresar</button>
+ 
 <header><h1>🧠 Reto Matemático</h1><p>¡Practica, resuelve y mejora tus habilidades matemáticas!</p></header>
 <main>
 <section class="panel no-print">
