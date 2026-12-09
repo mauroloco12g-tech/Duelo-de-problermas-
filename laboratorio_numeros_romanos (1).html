@@ -23,9 +23,11 @@ footer{text-align:center;color:#777c98;font-size:.82rem;padding:10px}
 @media(max-width:700px){.topgrid{grid-template-columns:1fr}.questions{grid-template-columns:1fr}.helpgrid{grid-template-columns:1fr}.panel{padding:15px}.stats{gap:6px}.stat{padding:10px 5px}}
 @media print{body{background:#fff}.no-print,header .eyebrow,.progress,.stats,.help-panel,footer{display:none!important}header{background:#fff;color:#111;padding:8px;border-bottom:2px solid #333}header p{color:#333}.wrap{margin:0;max-width:none;padding:0}.panel{box-shadow:none;border:0;padding:8px;margin:0 0 8px}.questions{grid-template-columns:repeat(2,1fr);gap:7px}.qcard{break-inside:avoid;border:1px solid #999;padding:10px}.qcard input{border:0;border-bottom:1px solid #333;border-radius:0;padding:5px;background:#fff}.qtext{margin:8px 0}.feedback{display:none}.print-title{display:block!important}}
 .print-title{display:none}
+.btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
 </style>
 </head>
 <body>
+  <button onclick="history.back()" class="btn-regresar">Regresar</button>
 <header>
   <div class="eyebrow">🎓 Aprende jugando</div>
   <h1>🏛️ Laboratorio de Números Romanos</h1>
