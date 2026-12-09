@@ -58,9 +58,12 @@ button.op-btn.selected{background:#174ea6;box-shadow:0 0 0 3px #f2a900 inset}
 .reveal.show{display:block}
 @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
 @media(max-width:600px){main{padding:0 8px}.panel{padding:13px}.player-card{min-width:100%}button{flex:1}}
+.btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
 </style>
 </head>
 <body>
+ <button onclick="history.back()" class="btn-regresar">Regresar</button>
+ 
 <header>
 <h1>➕ ¡Duelo de operaciones básicas!</h1>
 <p>Dos jugadores · Turnos alternados · ¡Resuelvan y acumulen puntos!</p>
