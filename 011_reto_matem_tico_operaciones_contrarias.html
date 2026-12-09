@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reto Matemático · Operaciones Contrarias</title>
+<style>
+  :root {
+    --ink: #172554;
+    --blue: #2563eb;
+    --pink: #ec4899;
+    --yellow: #facc15;
+    --green: #10b981;
+    --purple: #8b5cf6;
+    --paper: #fff;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    background: linear-gradient(135deg, #dbeafe, #fce7f3 48%, #fef3c7);
+    color: var(--ink);
+    padding: 18px;
+  }
+  .app {
+    max-width: 1000px;
+    margin: auto;
+  }
+  /* Encabezado principal */
+  .hero {
+    background: linear-gradient(115deg, #4338ca, #7c3aed 52%, #db2777);
+    color: white;
+    border-radius: 24px;
+    padding: 22px 25px;
+    box-shadow: 0 10px 25px #312e8150;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero:after {
+    content: "➕  ➖  ✖  ➗";
+    position: absolute;
+    right: 18px;
+    bottom: 12px;
+    font-size: 25px;
+    opacity: .28;
+    letter-spacing: 5px;
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(27px, 4vw, 39px);
+    letter-spacing: .3px;
+  }
+  .hero p {
+    margin: 7px 0 0;
+    font-size: 17px;
+  }
+
+  /* Barra de controles */
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 16px 0;
+    align-items: center;
+  }
+  button {
+    border: 0;
+    border-radius: 13px;
+    padding: 12px 16px;
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    box-shadow: 0 4px 0 #0002;
+    transition: transform .12s, opacity .15s;
+  }
+  button:hover:not(:disabled) {
+    transform: translateY(-2px);
+  }
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+  button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .btn-new {
+    background: #facc15;
+    color: #422006;
+  }
+  .btn-level {
+    background: #10b981;
+    color: #052e16;
+  }
+  .btn-level-down {
+    background: #f97316;
+    color: white;
+  }
+  .btn-save {
+    background: #2563eb;
+    color: white;
+  }
+  .btn-print {
+    background: #ec4899;
+    color: white;
+  }
+  .btn-size {
+    background: #fff;
+    color: #3730a3;
+    border: 2px solid #c4b5fd;
+  }
+  .level-pill {
+    background: #fff;
+    border: 2px solid #c4b5fd;
+    border-radius: 999px;
+    padding: 10px 14px;
+    font-weight: 800;
+  }
+
+  /* Hoja de trabajo */
+  .sheet {
+    background: var(--paper);
+    border: 4px solid #a5b4fc;
+    border-radius: 20px;
+    padding: 20px 24px;
+    box-shadow: 0 8px 20px #4338ca18;
+  }
+  .sheet-top {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    align-items: flex-start;
+    border-bottom: 3px dashed #c7d2fe;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .sheet h2 {
+    margin: 0;
+    font-size: 25px;
+    color: #4f46e5;
+  }
+  .subtitle {
+    margin: 4px 0 0;
+    color: #475569;
+    font-size: 14px;
+  }
+  .student-info {
+    min-width: 44%;
+    font-size: 15px;
+    line-height: 2.1;
+  }
+  .line {
+    display: inline-block;
+    border-bottom: 2px solid #64748b;
+    min-width: 150px;
+    height: 20px;
+  }
+  .instructions {
+    background: #fef3c7;
+    border-left: 6px solid #f59e0b;
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin: 12px 0 15px;
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  /* Cuadrícula de ejercicios */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 18px;
+  }
+  .problem {
+    border: 2px solid #e0e7ff;
+    border-radius: 14px;
+    min-height: 77px;
+    padding: 10px 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    break-inside: avoid;
+    background: linear-gradient(110deg, #fff, #f8fafc);
+  }
+  .num {
+    width: 31px;
+    height: 31px;
+    flex: 0 0 31px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: white;
+    font-size: 15px;
+    font-weight: 900;
+    background: #6366f1;
+  }
+  .expression {
+    font-size: var(--math-size, 25px);
+    font-weight: 900;
+    letter-spacing: .2px;
+    white-space: nowrap;
+  }
+  .blank {
+    display: inline-block;
+    min-width: 61px;
+    border-bottom: 3px solid #0f172a;
+    height: .9em;
+    vertical-align: baseline;
+    margin: 0 2px;
+  }
+  .kind {
+    font-size: 11px;
+    color: #64748b;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .7px;
+    margin-top: 4px;
+  }
+  .footer {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 14px;
+    padding-top: 9px;
+    border-top: 2px solid #e2e8f0;
+    font-size: 12px;
+    color: #64748b;
+  }
+
+  /* Clave de respuestas */
+  .answer-key {
+    display: none;
+    margin-top: 18px;
+    padding: 12px;
+    border: 2px dashed #10b981;
+    border-radius: 12px;
+    background: #ecfdf5;
+  }
+  .answer-key.show {
+    display: block;
+  }
+  .answer-key h3 {
+    margin: 0 0 8px;
+  }
+  .answer-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+    font-size: 14px;
+  }
+  .note {
+    font-size: 12px;
+    color: #475569;
+    margin: 10px 2px;
+  }
+
+  /* Responsividad en pantallas pequeñas */
+  @media (max-width: 650px) {
+    body { padding: 9px; }
+    .sheet { padding: 14px; }
+    .grid { grid-template-columns: 1fr; }
+    .sheet-top { display: block; }
+    .student-info { margin-top: 8px; }
+    .expression { font-size: 23px; }
+    .hero:after { display: none; }
+  }
+
+  /* Estilos de impresión en hoja tamaño Carta */
+  @page {
+    size: letter portrait;
+    margin: 0.38in;
+  }
+  @media print {
+    body {
+      background: white;
+      padding: 0;
+      color: #111;
+    }
+    .app { max-width: none; }
+    .hero, .controls, .note { display: none !important; }
+    .sheet {
+      border: 1.5px solid #777;
+      border-radius: 0;
+      padding: 10px 12px;
+      box-shadow: none;
+    }
+    .sheet-top {
+      padding-bottom: 7px;
+      margin-bottom: 7px;
+    }
+    .sheet h2 {
+      font-size: 21px;
+      color: #111;
+    }
+    .subtitle { font-size: 11px; }
+    .student-info {
+      font-size: 12px;
+      line-height: 1.8;
+    }
+    .instructions {
+      font-size: 11px;
+      padding: 6px 8px;
+      margin: 7px 0 9px;
+      background: #fff;
+      border: 1px solid #777;
+    }
+    .grid { gap: 7px 10px; }
+    .problem {
+      min-height: 66px;
+      border: 1px solid #aaa;
+      border-radius: 6px;
+      padding: 6px 8px;
+      background: #fff;
+    }
+    .num {
+      width: 24px;
+      height: 24px;
+      flex-basis: 24px;
+      font-size: 12px;
+      background: #555 !important;
+      color: white !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .expression {
+      font-size: var(--print-size, 22px) !important;
+      color: #111;
+    }
+    .blank {
+      min-width: 47px;
+      border-bottom: 2px solid #111;
+    }
+    .kind {
+      font-size: 9px;
+      color: #333;
+    }
+    .footer {
+      margin-top: 8px;
+      padding-top: 5px;
+      font-size: 9px;
+    }
+    .answer-key { display: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Cabecera visual -->
+  <header class="hero">
+    <h1>🌟 RETO MATEMÁTICO 🌟</h1>
+    <p>Operaciones contrarias · ¡Descubre el número que falta!</p>
+  </header>
+
+  <!-- Barra de controles interactivos -->
+  <div class="controls">
+    <button type="button" class="btn-new" id="newBtn">🎲 Nueva hoja</button>
+    <button type="button" class="btn-level-down" id="levelDownBtn">⬇️ Bajar de nivel</button>
+    <span class="level-pill" id="levelLabel">Nivel 1 · Explorador</span>
+    <button type="button" class="btn-level" id="levelBtn">🚀 Subir de nivel</button>
+    <button type="button" class="btn-size" id="smallerBtn" aria-label="Disminuir tamaño">A−</button>
+    <button type="button" class="btn-size" id="largerBtn" aria-label="Aumentar tamaño">A+</button>
+    <button type="button" class="btn-save" id="saveBtn">💾 Guardar hoja</button>
+    <button type="button" class="btn-print" id="printBtn">🖨️ Imprimir</button>
+    <button type="button" class="btn-size" id="keyBtn">🔎 Ver respuestas</button>
+  </div>
+
+  <!-- Hoja imprimible -->
+  <main class="sheet" id="worksheet">
+    <div class="sheet-top">
+      <div>
+        <h2>🧠 ¡Completa las operaciones!</h2>
+        <p class="subtitle">Usa la operación contraria para encontrar el número escondido.</p>
+      </div>
+      <div class="student-info">
+        Nombre: <span class="line" style="min-width:180px"></span><br>
+        Fecha: <span class="line" style="min-width:105px"></span>
+      </div>
+    </div>
+
+    <div class="instructions">✏️ Instrucciones: escribe el número que falta. ¡Revisa tus resultados antes de terminar!</div>
+
+    <section class="grid" id="problems"></section>
+
+    <div class="footer">
+      <span>Reto de cálculo · ¡Tú puedes!</span>
+      <span id="footerLevel">Nivel 1 · Explorador</span>
+    </div>
+
+    <section class="answer-key" id="answerKey">
+      <h3>✅ Clave de respuestas (para revisar)</h3>
+      <div class="answer-grid" id="answers"></div>
+    </section>
+  </main>
+
+  <p class="note">Consejo para imprimir: selecciona tamaño de papel <b>Carta</b> y escala <b>Ajustar a página</b> si tu impresora lo necesita. El botón Guardar descarga esta hoja como archivo HTML.</p>
+</div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let level = 1;
+  let fontSize = 25;
+  let problems = [];
+
+  const levelNames = [
+    'Explorador',
+    'Calculista',
+    'Estratega',
+    'Experto',
+    'Genio matemático',
+    '¡Leyenda!'
+  ];
+
+  // Generador de enteros aleatorios inclusivos
+  const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+  // Límites numéricos por nivel (1 al 6)
+  function limits() {
+    return [
+      { a: 10, b: 99 },
+      { a: 100, b: 999 },
+      { a: 1000, b: 9999 },
+      { a: 10000, b: 99999 },
+      { a: 100000, b: 999999 },
+      { a: 1000000, b: 9999999 }
+    ][Math.min(Math.max(level - 1, 0), 5)];
+  }
+
+  // Construcción de cada uno de los 8 tipos de operaciones contrarias
+  function makeProblem(type) {
+    const { a: min, b: max } = limits();
+    let x, y, answer, expr, kind;
+    const factorMax = level === 1 ? 12 : level === 2 ? 20 : level === 3 ? 30 : level === 4 ? 50 : 99;
+
+    if (type === 0) {
+      // Suma: a + ___ = c
+      x = rand(min, max);
+      answer = rand(min, Math.max(min, Math.floor(max / 2)));
+      y = x + answer;
+      expr = `${x} + <span class="blank"></span> = ${y}`;
+      kind = 'Suma';
+    } else if (type === 1) {
+      // Suma: ___ + b = c
+      answer = rand(min, max);
+      y = rand(min, Math.max(min, Math.floor(max / 2)));
+      x = answer + y;
+      expr = `<span class="blank"></span> + ${y} = ${x}`;
+      kind = 'Suma';
+    } else if (type === 2) {
+      // Resta: a − ___ = c
+      x = rand(min, max);
+      answer = rand(min, Math.max(min, Math.floor(x / 2)));
+      y = x - answer;
+      expr = `${x} − <span class="blank"></span> = ${y}`;
+      kind = 'Resta';
+    } else if (type === 3) {
+      // Resta: ___ − b = c
+      y = rand(min, Math.max(min, Math.floor(max / 2)));
+      answer = rand(y + 1, max);
+      const c = answer - y;
+      expr = `<span class="blank"></span> − ${y} = ${c}`;
+      kind = 'Resta';
+    } else if (type === 4) {
+      // Multiplicación: a × ___ = c
+      x = rand(2, factorMax);
+      answer = rand(2, factorMax);
+      y = x * answer;
+      expr = `${x} × <span class="blank"></span> = ${y}`;
+      kind = 'Multiplicación';
+    } else if (type === 5) {
+      // Multiplicación: ___ × b = c
+      y = rand(2, factorMax);
+      answer = rand(2, factorMax);
+      x = answer * y;
+      expr = `<span class="blank"></span> × ${y} = ${x}`;
+      kind = 'Multiplicación';
+    } else if (type === 6) {
+      // División: a ÷ ___ = c
+      answer = rand(2, factorMax);
+      y = rand(2, factorMax);
+      x = answer * y;
+      expr = `${x} ÷ <span class="blank"></span> = ${y}`;
+      kind = 'División';
+    } else {
+      // División: ___ ÷ b = c
+      const divisor = rand(2, factorMax);
+      const quotient = rand(2, factorMax);
+      x = divisor * quotient;
+      answer = x;
+      expr = `<span class="blank"></span> ÷ ${divisor} = ${quotient}`;
+      kind = 'División';
+    }
+    return { expr, answer, kind };
+  }
+
+  // Actualiza el estado visual y habilitación de los botones de nivel
+  function updateLevelControls() {
+    const downBtn = $('levelDownBtn');
+    const upBtn = $('levelBtn');
+    downBtn.disabled = (level <= 1);
+    upBtn.disabled = (level >= 6);
+    upBtn.textContent = (level >= 6) ? '🏆 Nivel máximo' : '🚀 Subir de nivel';
+  }
+
+  // Genera una hoja completa con 10 ejercicios balanceados
+  function generate() {
+    problems = [];
+    const chosen = [0, 1, 2, 3, 4, 5, 6, 7, rand(0, 3), rand(4, 7)];
+
+    // Mezcla aleatoria (Fisher-Yates)
+    for (let i = chosen.length - 1; i > 0; i--) {
+      const j = rand(0, i);
+      [chosen[i], chosen[j]] = [chosen[j], chosen[i]];
+    }
+
+    chosen.forEach(t => problems.push(makeProblem(t)));
+
+    $('problems').innerHTML = problems.map((p, i) => `
+      <article class="problem">
+        <span class="num">${i + 1}</span>
+        <div>
+          <div class="expression">${p.expr}</div>
+          <div class="kind">${p.kind}</div>
+        </div>
+      </article>
+    `).join('');
+
+    $('answers').innerHTML = problems.map((p, i) => `
+      <div><b>${i + 1}.</b> ${p.answer} <span style="color:#64748b">(${p.kind})</span></div>
+    `).join('');
+
+    const titleText = `Nivel ${level} · ${levelNames[Math.min(level - 1, 5)]}`;
+    $('levelLabel').textContent = titleText;
+    $('footerLevel').textContent = titleText;
+
+    $('answerKey').classList.remove('show');
+    $('keyBtn').textContent = '🔎 Ver respuestas';
+
+    updateLevelControls();
+    applyFontSize();
+  }
+
+  function applyFontSize() {
+    document.documentElement.style.setProperty('--math-size', fontSize + 'px');
+    document.documentElement.style.setProperty('--print-size', Math.min(fontSize - 3, 24) + 'px');
+  }
+
+  // Eventos de los botones
+  $('newBtn').addEventListener('click', generate);
+
+  $('levelDownBtn').addEventListener('click', () => {
+    if (level > 1) {
+      level--;
+      generate();
+    }
+  });
+
+  $('levelBtn').addEventListener('click', () => {
+    if (level < 6) {
+      level++;
+      generate();
+    }
+  });
+
+  $('largerBtn').addEventListener('click', () => {
+    fontSize = Math.min(31, fontSize + 2);
+    applyFontSize();
+  });
+
+  $('smallerBtn').addEventListener('click', () => {
+    fontSize = Math.max(19, fontSize - 2);
+    applyFontSize();
+  });
+
+  $('printBtn').addEventListener('click', () => window.print());
+
+  $('keyBtn').addEventListener('click', () => {
+    const k = $('answerKey');
+    k.classList.toggle('show');
+    $('keyBtn').textContent = k.classList.contains('show') ? '🙈 Ocultar respuestas' : '🔎 Ver respuestas';
+  });
+
+  $('saveBtn').addEventListener('click', () => {
+    const clone = document.documentElement.cloneNode(true);
+    clone.querySelector('#problems').innerHTML = $('problems').innerHTML;
+    clone.querySelector('#answers').innerHTML = $('answers').innerHTML;
+    clone.querySelector('#levelLabel').textContent = $('levelLabel').textContent;
+    clone.querySelector('#footerLevel').textContent = $('footerLevel').textContent;
+
+    const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `reto_matematico_nivel_${level}.html`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  // Inicializar hoja al cargar
+  generate();
+</script>
+</body>
+</html>
