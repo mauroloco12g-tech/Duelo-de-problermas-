@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Duelo de Operaciones Básicas - Dos jugadores</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:linear-gradient(135deg,#eaf4ff,#fff7e6);color:#263238}
+header{background:#174ea6;color:#fff;text-align:center;padding:22px 14px}
+h1{margin:0 0 7px;font-size:clamp(25px,4vw,34px)}
+header p{margin:0;font-size:16px}
+main{max-width:1050px;margin:18px auto;padding:0 14px}
+.panel{background:#fff;border-radius:16px;padding:17px;margin:14px 0;box-shadow:0 4px 13px #00000014}
+.controls,.players,.stats,.ops,.timer-controls{display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap}
+button{border:0;border-radius:10px;padding:11px 15px;font-size:15px;font-weight:bold;cursor:pointer;color:white}
+button:hover{filter:brightness(.95);transform:translateY(-1px)}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+button.op-btn{background:#94a3b8;min-width:130px}
+button.op-btn.selected{background:#174ea6;box-shadow:0 0 0 3px #f2a900 inset}
+.blue{background:#2196f3}.orange{background:#f08c00}.purple{background:#8052ad}.green{background:#2e9348}.dark{background:#455a64}.red{background:#d64545}
+.level{background:#edf4ff;color:#174ea6;border-radius:10px;padding:11px 15px;font-weight:bold}
+.player-card{flex:1;min-width:230px;max-width:440px;padding:13px;border:2px solid #dce5ef;border-radius:14px;background:#fbfdff;text-align:left}
+.player-card.active{border:3px solid #f2a900;background:#fff9e8}
+.player-head{display:flex;justify-content:space-between;gap:8px;align-items:center;font-weight:bold;font-size:18px}
+.player-name{width:min(190px,60%);border:1px solid #cbd5e1;border-radius:7px;padding:7px;font-size:16px;font-weight:bold}
+.score{font-size:14px;color:#475569;margin:9px 0 6px}
+.track{height:15px;border-radius:20px;background:#e5e7eb;overflow:hidden}
+.fill{height:100%;width:0%;border-radius:20px;transition:width .3s;background:#26934a}
+#overallTrack{height:12px;background:#e5e7eb;border-radius:20px;overflow:hidden;margin:9px 0}
+#overallFill{height:100%;width:0%;background:#2196f3;transition:width .3s}
+.status{text-align:center;font-weight:bold;color:#174ea6;min-height:24px;margin:9px 0}
+.question-box{max-width:800px;margin:0 auto;text-align:center}
+.tag{display:inline-block;padding:6px 11px;border-radius:20px;background:#e9f2ff;color:#174ea6;font-size:13px;font-weight:bold;margin-bottom:10px}
+.question{font-size:clamp(22px,3vw,30px);line-height:1.4;font-weight:600;margin:8px auto 17px}
+.answer-row{display:flex;justify-content:center;gap:9px;align-items:center;flex-wrap:wrap}
+.answer-row input{width:180px;max-width:65vw;padding:12px;border:2px solid #b8c5d6;border-radius:10px;font-size:22px;text-align:center}
+.feedback{min-height:35px;font-size:17px;font-weight:bold;margin-top:13px}
+.good{color:#16803b}.bad{color:#c62828}
+.small{font-size:13px;color:#64748b;text-align:center;line-height:1.5}
+.result{display:none;text-align:center}
+.winner{font-size:28px;color:#174ea6;font-weight:bold}
+.hidden{display:none}
+
+/* Temporizador y barra de tiempo */
+.timer{text-align:center;margin:6px 0 8px}
+.timer-value{display:inline-block;min-width:140px;font-size:32px;font-weight:bold;color:#174ea6;background:#edf4ff;border-radius:14px;padding:6px 18px;font-variant-numeric:tabular-nums;transition:background .3s,color .3s}
+.timer-value.warn{background:#fff3cd;color:#b45309}
+.timer-value.danger{background:#fde2e2;color:#c62828;animation:pulse 1s infinite}
+.timer-bar{height:14px;border-radius:20px;background:#e5e7eb;overflow:hidden;max-width:520px;margin:10px auto 0;border:1px solid #cbd5e1}
+.timer-fill{height:100%;width:100%;background:#2e9348;transition:width .95s linear,background .3s}
+.timer-fill.warn{background:#f59e0b}
+.timer-fill.danger{background:#d64545}
+.timer-controls{margin-top:12px}
+.timer-controls button{padding:9px 14px;font-size:14px}
+.time-label{font-weight:bold;color:#263238;min-width:120px;text-align:center;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:9px 12px}
+.reveal{display:none;margin:12px auto 0;max-width:520px;padding:10px 14px;border-radius:12px;background:#fff3cd;color:#7c4a03;font-weight:bold;font-size:16px;border:2px solid #f59e0b}
+.reveal.show{display:block}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+@media(max-width:600px){main{padding:0 8px}.panel{padding:13px}.player-card{min-width:100%}button{flex:1}}
+</style>
+</head>
+<body>
+<header>
+<h1>➕ ¡Duelo de operaciones básicas!</h1>
+<p>Dos jugadores · Turnos alternados · ¡Resuelvan y acumulen puntos!</p>
+</header>
+<main>
+
+<section class="panel" id="setupPanel">
+ <p class="small" style="font-size:15px;color:#263238;font-weight:bold;margin-top:0">Elige la operación para la partida:</p>
+ <div class="ops">
+  <button class="op-btn" data-op="suma" onclick="selectOp('suma')">➕ Suma</button>
+  <button class="op-btn" data-op="resta" onclick="selectOp('resta')">➖ Resta</button>
+  <button class="op-btn" data-op="multiplicacion" onclick="selectOp('multiplicacion')">✖️ Multiplicación</button>
+  <button class="op-btn" data-op="division" onclick="selectOp('division')">➗ División</button>
+  <button class="op-btn" data-op="todas" onclick="selectOp('todas')">🎲 Todas</button>
+ </div>
+ <p class="small" id="opHint">Selecciona una operación para comenzar.</p>
+</section>
+
+<section class="panel">
+ <div class="controls">
+  <button class="purple" onclick="changeLevel(-1)">📉 Bajar nivel</button>
+  <span class="level" id="levelLabel">Nivel 1 · Principiante</span>
+  <button class="orange" onclick="changeLevel(1)">📈 Subir nivel</button>
+ </div>
+ <p class="small">El nivel modifica el tamaño de los números y la dificultad de los problemas.</p>
+
+ <div class="timer-controls">
+  <button class="blue" id="timeDown" onclick="changeTime(-5)">➖ Disminuir tiempo</button>
+  <span class="time-label" id="timeLabel">Tiempo: 30 s</span>
+  <button class="blue" id="timeUp" onclick="changeTime(5)">➕ Aumentar tiempo</button>
+ </div>
+ <p class="small">Ajusta el tiempo por turno entre 10 y 120 segundos (en pasos de 5 s).</p>
+
+ <div class="controls">
+  <button class="dark" onclick="backToSetup()">🏁 Cambiar operación / Nuevo juego</button>
+ </div>
+</section>
+
+<section class="panel">
+ <div class="players">
+  <div class="player-card active" id="card0">
+   <div class="player-head"><span>🔵 Jugador 1</span><input class="player-name" id="name0" value="Jugador 1" maxlength="18" aria-label="Nombre del jugador 1"></div>
+   <div class="score">Puntos: <b id="score0">0</b> · Aciertos: <b id="hits0">0</b>/10</div>
+   <div class="track"><div class="fill" id="bar0"></div></div>
+  </div>
+  <div class="player-card" id="card1">
+   <div class="player-head"><span>🟠 Jugador 2</span><input class="player-name" id="name1" value="Jugador 2" maxlength="18" aria-label="Nombre del jugador 2"></div>
+   <div class="score">Puntos: <b id="score1">0</b> · Aciertos: <b id="hits1">0</b>/10</div>
+   <div class="track"><div class="fill" id="bar1"></div></div>
+  </div>
+ </div>
+ <div class="status" id="turnStatus">Selecciona una operación</div>
+ <div class="stats"><b>Ronda: <span id="round">1</span>/20</b><span>·</span><b>Turno: <span id="turnNumber">1</span>/10</b></div>
+ <div id="overallTrack"><div id="overallFill"></div></div>
+ <div class="small">Barra general: avance de los 20 turnos. Las barras de cada jugador muestran sus aciertos.</div>
+</section>
+
+<section class="panel question-box" id="gamePanel">
+ <span class="tag" id="category">OPERACIÓN</span>
+
+ <div class="timer">
+  <div class="timer-value" id="timerValue">30 s</div>
+  <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+ </div>
+
+ <div class="question" id="question">Elige una operación para comenzar.</div>
+ <div class="answer-row">
+  <input id="answer" type="number" inputmode="numeric" placeholder="Tu respuesta" aria-label="Escribe tu respuesta">
+  <button class="green" id="submitBtn" onclick="checkAnswer()">Comprobar respuesta</button>
+ </div>
+ <div class="reveal" id="reveal"></div>
+ <div class="feedback" id="feedback" aria-live="polite"></div>
+ <p class="small">Cada jugador tiene 10 turnos. Una respuesta correcta suma 10 puntos. Si se acaba el tiempo, pasa el turno al siguiente jugador.</p>
+</section>
+
+<section class="panel result" id="resultPanel">
+ <div class="winner" id="winnerText">🏆 ¡Partida terminada!</div>
+ <p id="finalScore"></p>
+ <button class="green" onclick="backToSetup()">Jugar otra vez</button>
+</section>
+</main>
+<script>
+let level=1, current=0, round=0, scores=[0,0], hits=[0,0], questions=[], active=false, selectedOp=null;
+let timeLimit=30, timeLeft=30, timerId=null, advancing=false;
+const levelNames=['Principiante','Básico','Intermedio','Avanzado'];
+const opHints={
+ suma:'Solo sumas en esta partida.',
+ resta:'Solo restas en esta partida.',
+ multiplicacion:'Solo multiplicaciones en esta partida.',
+ division:'Solo divisiones exactas en esta partida.',
+ todas:'Se mezclan sumas, restas, multiplicaciones y divisiones.'
+};
+const $=id=>document.getElementById(id);
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+function playerName(i){return $('name'+i).value.trim()||('Jugador '+(i+1))}
+function limits(){
+ return [
+  {n:20,m:10,mul:5,div:5},
+  {n:100,m:12,mul:12,div:12},
+  {n:500,m:25,mul:30,div:30},
+  {n:5000,m:50,mul:100,div:100}
+ ][level-1];
+}
+function makeQuestion(op){
+ const L=limits();
+ const type = op==='todas' ? rand(0,3) : ['suma','resta','multiplicacion','division'].indexOf(op);
+ const names=['suma','resta','multiplicacion','division'];
+ const key=names[type];
+ let a,b;
+ if(key==='suma'){a=rand(5,L.n);b=rand(2,L.n)}
+ if(key==='resta'){a=rand(8,L.n*2);b=rand(1,a)}
+ if(key==='multiplicacion'){a=rand(2,L.mul);b=rand(2,L.mul)}
+ if(key==='division'){a=rand(2,L.div);b=rand(2,L.div)}
+ let ans,texto;
+ if(key==='suma'){ans=a+b;texto=`${a} + ${b} = ?`}
+ else if(key==='resta'){ans=a-b;texto=`${a} − ${b} = ?`}
+ else if(key==='multiplicacion'){ans=a*b;texto=`${a} × ${b} = ?`}
+ else {ans=b;texto=`${a*b} ÷ ${a} = ?`}
+ return {category:['SUMA','RESTA','MULTIPLICACIÓN','DIVISIÓN'][type],question:texto,answer:ans};
+}
+function createDeck(){questions=[];for(let i=0;i<20;i++)questions.push(makeQuestion(selectedOp))}
+
+/* ---------- Temporizador y barra de tiempo ---------- */
+function renderTimer(){
+ const v=$('timerValue'), f=$('timerFill');
+ if(!active && round===0 && !selectedOp){
+  v.textContent=timeLimit+' s';
+  f.style.width='100%';
+  v.className='timer-value';
+  f.className='timer-fill';
+  return;
+ }
+ v.textContent=timeLeft+' s';
+ const pct=Math.max(0,Math.min(100,(timeLeft/timeLimit)*100));
+ f.style.width=pct+'%';
+ let cls='';
+ if(timeLeft<=5) cls='danger';
+ else if(timeLeft<=10) cls='warn';
+ v.className='timer-value'+(cls?' '+cls:'');
+ f.className='timer-fill'+(cls?' '+cls:'');
+}
+function startTimer(){
+ stopTimer();
+ timeLeft=timeLimit;
+ renderTimer();
+ timerId=setInterval(()=>{
+  timeLeft--;
+  renderTimer();
+  if(timeLeft<=0){
+   stopTimer();
+   timeOut();
+  }
+ },1000);
+}
+function stopTimer(){
+ if(timerId){clearInterval(timerId);timerId=null;}
+}
+function changeTime(delta){
+ timeLimit=Math.max(10,Math.min(120,timeLimit+delta));
+ $('timeLabel').textContent=`Tiempo: ${timeLimit} s`;
+ if(active && !advancing){
+  startTimer();
+ }else{
+  timeLeft=timeLimit;
+  renderTimer();
+ }
+}
+function timeOut(){
+ if(!active||advancing)return;
+ const q=questions[round];
+ $('answer').disabled=true;$('submitBtn').disabled=true;
+ $('feedback').textContent=`⏰ ¡Se acabó el tiempo de ${playerName(current)}! Pasa el turno.`;
+ $('feedback').className='feedback bad';
+ const rev=$('reveal');
+ rev.textContent=`Respuesta correcta: ${q.answer}`;
+ rev.classList.add('show');
+ round++;
+ updateBars();
+ if(round>=20){
+  finishGame();
+  return;
+ }
+ advancing=true;
+ current=1-current;
+ setTimeout(()=>{advancing=false;showQuestion();},1600);
+}
+
+/* ---------- Juego ---------- */
+function updateBars(){
+ for(let i=0;i<2;i++){ $('score'+i).textContent=scores[i];$('hits'+i).textContent=hits[i];$('bar'+i).style.width=(hits[i]*10)+'%';$('card'+i).classList.toggle('active',current===i&&active)}
+ $('round').textContent=Math.min(round+1,20);$('turnNumber').textContent=(current===0?Math.ceil((round+1)/2):Math.floor((round+1)/2));
+ $('overallFill').style.width=(round/20*100)+'%';
+ $('turnStatus').textContent=active?`🎯 Turno de ${playerName(current)}`:(selectedOp?'Partida terminada':'Selecciona una operación');
+}
+function showQuestion(){
+ if(!active)return;
+ const q=questions[round];
+ $('category').textContent=q.category;
+ $('question').textContent=q.question;
+ $('answer').value='';$('answer').disabled=false;$('submitBtn').disabled=false;
+ $('feedback').textContent='';$('feedback').className='feedback';
+ $('reveal').textContent='';$('reveal').classList.remove('show');
+ $('answer').focus();
+ updateBars();
+ startTimer();
+}
+function finishGame(){
+ active=false;stopTimer();updateBars();
+ $('timerValue').textContent='—';$('timerFill').style.width='0%';
+ $('gamePanel').style.display='none';$('resultPanel').style.display='block';
+ let winner=scores[0]===scores[1]?'¡Empate!':scores[0]>scores[1]?`🏆 ¡Gana ${playerName(0)}!`:`🏆 ¡Gana ${playerName(1)}!`;
+ $('winnerText').textContent=winner;
+ $('finalScore').textContent=`${playerName(0)}: ${scores[0]} puntos (${hits[0]} aciertos). ${playerName(1)}: ${scores[1]} puntos (${hits[1]} aciertos).`;
+}
+function checkAnswer(){
+ if(!active||advancing)return;
+ const input=$('answer');
+ if(input.value.trim()===''){ $('feedback').textContent='Escribe una respuesta antes de comprobar.';return}
+ stopTimer();
+ const q=questions[round],value=Number(input.value),correct=value===q.answer;
+ input.disabled=true;$('submitBtn').disabled=true;
+ if(correct){scores[current]+=10;hits[current]++;$('feedback').textContent=`¡Correcto, ${playerName(current)}! +10 puntos.`;$('feedback').className='feedback good'}
+ else{$('feedback').textContent=`No es correcto. La respuesta era ${q.answer}. ¡Sigue intentando!`;$('feedback').className='feedback bad'}
+ round++;
+ updateBars();
+ if(round>=20){
+  finishGame();
+ }else{
+  advancing=true;
+  current=1-current;
+  setTimeout(()=>{advancing=false;showQuestion();},1100);
+ }
+}
+function selectOp(op){
+ selectedOp=op;
+ document.querySelectorAll('.op-btn').forEach(b=>b.classList.toggle('selected',b.dataset.op===op));
+ $('opHint').textContent=opHints[op];
+ newGame();
+}
+function changeLevel(d){
+ level=Math.max(1,Math.min(4,level+d));
+ $('levelLabel').textContent=`Nivel ${level} · ${levelNames[level-1]}`;
+ if(selectedOp) newGame();
+}
+function backToSetup(){
+ active=false;advancing=false;stopTimer();
+ selectedOp=null;
+ document.querySelectorAll('.op-btn').forEach(b=>b.classList.remove('selected'));
+ $('opHint').textContent='Selecciona una operación para comenzar.';
+ $('gamePanel').style.display='block';$('resultPanel').style.display='none';
+ scores=[0,0];hits=[0,0];round=0;current=0;
+ $('question').textContent='Elige una operación para comenzar.';
+ $('category').textContent='OPERACIÓN';
+ $('answer').value='';$('answer').disabled=true;$('submitBtn').disabled=true;
+ $('feedback').textContent='';
+ $('reveal').textContent='';$('reveal').classList.remove('show');
+ timeLeft=timeLimit;
+ renderTimer();
+ updateBars();
+ $('turnStatus').textContent='Selecciona una operación';
+ $('setupPanel').scrollIntoView({behavior:'smooth'});
+}
+function newGame(){
+ if(!selectedOp)return;
+ stopTimer();
+ scores=[0,0];hits=[0,0];round=0;current=0;active=true;advancing=false;createDeck();
+ $('gamePanel').style.display='block';$('resultPanel').style.display='none';
+ $('answer').disabled=false;$('submitBtn').disabled=false;
+ showQuestion();
+}
+$('answer').addEventListener('keydown',e=>{if(e.key==='Enter')checkAnswer()});
+$('name0').addEventListener('change',updateBars);$('name1').addEventListener('change',updateBars);
+$('levelLabel').textContent=`Nivel ${level} · ${levelNames[level-1]}`;
+$('timeLabel').textContent=`Tiempo: ${timeLimit} s`;
+$('answer').disabled=true;$('submitBtn').disabled=true;
+renderTimer();
+updateBars();
+</script>
+</body>
+</html>
