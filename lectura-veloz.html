@@ -171,9 +171,11 @@ kbd{font:11px ui-monospace,monospace;background:var(--panel-2);border:1px solid 
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;z-index:10000}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .toast.err{background:#d93a40;color:#fff}
+  .btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
 </style>
 </head>
 <body>
+<button onclick="history.back()" class="btn-regresar">Regresar</button>  
 <header>
   <div class="brand"><div class="logo">⚡</div>Lectura Rápida <span style="font-weight:400;color:var(--muted);font-size:14px">Programa Pro</span></div>
   <nav class="nav-modes" aria-label="Modos de aplicación">
