@@ -7,7 +7,6 @@
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-   .btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Quicksand:wght@500;700&display=swap');
 
@@ -75,9 +74,12 @@
                 font-weight: bold !important;
             }
         }
+       .btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
+
     </style>
 </head>
 <body class="min-h-screen py-4 px-2 sm:px-4">
+<button onclick="history.back()" class="btn-regresar">Regresar</button>
 
     <!-- Control Panel / Header (Hidden when printing) -->
     <header class="no-print max-w-4xl mx-auto mb-6 bg-white rounded-3xl p-4 sm:p-6 shadow-lg border-4 border-indigo-300">
