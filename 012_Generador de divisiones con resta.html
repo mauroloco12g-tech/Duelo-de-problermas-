@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<!-- saved from url=(0063)file:///C:/Users/mauro/Downloads/gemini-code-1795818716326.html -->
+<html lang="es"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Generador de divisiones con resta</title>
+<style>
+:root{--ink:#1d1d1f;--muted:#6b6b70;--accent:#2563eb;--bg:#eef0f4;--paper:#ffffff;--line:#c9cdd6;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#f2f2f4;--muted:#a0a0a8;--bg:#1b1c1f;--paper:#26272b;--line:#44464d}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;padding:16px}
+.controls{max-width:8.5in;margin:0 auto 16px;padding:14px;background:var(--paper);border-radius:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lbl{font-size:14px;color:var(--muted);margin-right:2px}
+.num{min-width:36px;text-align:center;font-weight:700;font-size:18px}
+button{font:inherit;font-size:15px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer}
+button:hover{filter:brightness(.97)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.active-toggle{background:#1d4ed8;border-color:#1d4ed8;color:#fff}
+button.round{width:36px;padding:6px 0;font-size:18px;font-weight:700}
+.sheet{width:8.5in;height:11in;margin:0 auto;padding:.42in;background:#fff;color:#111;box-shadow:0 4px 18px rgba(0,0,0,.15);display:flex;flex-direction:column;overflow:hidden}
+.head{height:1.05in;flex:none}
+.head h1{margin:0;font-size:21pt;font-weight:800}
+.head p{margin:3px 0 8px;font-size:10pt;color:#555}
+.fields{display:flex;justify-content:space-between;font-size:10pt;gap:24px}
+.fields span{flex:1;border-bottom:1px solid #111;padding-bottom:2px}
+.fields span:last-child{flex:.6}
+.grid{flex:1;display:grid;grid-auto-rows:1fr;gap:.09in .15in;margin-top:.1in;min-height:0}
+.grid.simple{grid-template-columns:repeat(3,1fr)}
+.grid.casita{grid-template-columns:repeat(2,1fr);gap:.1in .24in}
+
+/* Cuadritos unificados exactamente a 20px de ancho y 2px de espacio */
+.num-grid{display:inline-flex;align-items:center;gap:2px;vertical-align:middle}
+.cell-box{width:20px;height:23px;border:1.4px solid #111;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5pt;font-weight:700;line-height:1;background:#fff;color:#111;font-variant-numeric:tabular-nums;flex:none}
+.cell-box.ans-cell{width:20px;height:23px;font-size:12.5pt;color:#0a6b2e;border-color:#0a6b2e;background:#f0fdf4}
+.cell-box.ghost-cell{width:20px;height:23px;border-color:transparent;background:transparent;color:transparent;pointer-events:none}
+.op-sym{display:inline-flex;align-items:center;justify-content:center;padding:0 3px;font-size:13pt;font-weight:700;color:#111;flex:none}
+.part-badge{font-size:9pt;font-weight:800;padding:2px 5px;border-radius:4px;display:inline-flex;align-items:center;line-height:1.1;flex:none}
+.part-badge.c-badge{background:#dcfce7;color:#0a6b2e;border:1px solid #86efac}
+.part-badge.r-badge{background:#fef3c7;color:#92400e;border:1px solid #fcd34d}
+
+/* Procedimiento estándar de división con resta en cuadritos (20px exactos por columna) */
+.algo-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;margin-top:4px;width:100%;overflow:hidden}
+.algo-rows{display:flex;flex-direction:column;gap:2px}
+.algo-row{display:flex;align-items:center;gap:2px}
+.algo-row.sub-line{border-bottom:1.8px solid #111;padding-bottom:2px;margin-bottom:1px}
+.sq{width:20px;height:19px;border:1.2px solid #334155;border-radius:2px;display:inline-flex;align-items:center;justify-content:center;font-size:10pt;font-weight:700;line-height:1;background:#fff;color:#111;font-variant-numeric:tabular-nums;flex:none}
+.sq.empty{border-color:#cbd5e1;background:#f8fafc}
+.sq.minus{border-color:#b91c1c;background:#fef2f2;color:#b91c1c;font-weight:900;font-size:11pt}
+.sq.rem{border-color:#1d4ed8;background:#eff6ff;color:#1e3a8a}
+.sq.final{border-color:#0a6b2e;background:#f0fdf4;color:#0a6b2e}
+.algo-footer{font-size:8.5pt;font-weight:700;color:#0a6b2e;margin-top:2px;text-align:center}
+
+/* modo sencillo */
+.p{position:relative;border:1px dashed #9aa0ab;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:12px 5px 5px;gap:3px;overflow:hidden}
+.p .n{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:2px}
+.p .ans-row{display:inline-flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:4px;min-height:23px}
+.p .line{width:82px;border-bottom:1.5px solid #333;height:15px;display:inline-block}
+.sheet.no-grid .cell-box{border:none;background:transparent;width:20px;height:23px;padding:0;font-size:14pt;font-weight:700}
+.sheet.no-grid .cell-box.ans-cell{color:#0a6b2e;font-size:14pt;font-weight:700}
+.sheet.no-grid .cell-box.ghost-cell{visibility:hidden}
+.sheet.no-grid .sq{border:none;background:transparent}
+.sheet.no-grid .sq.minus{color:#b91c1c}
+.sheet.no-grid .sq.rem{color:#1e3a8a}
+.sheet.no-grid .sq.final{color:#0a6b2e}
+.idx{position:absolute;top:3px;left:6px;font-size:8pt;color:#888}
+
+/* modo casita: alineación exacta de columnas entre cociente, dividendo y desarrollo */
+.cas{position:relative;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto 1fr;font-size:15pt;font-variant-numeric:tabular-nums;min-height:0;align-items:start;padding-top:8px}
+/* Columna extra de 22px (20px + 2px gap) para el signo de resta a la izquierda del dividendo dentro de la galera */
+.cas .co{grid-column:2;grid-row:1;align-self:end;padding:0 0 3px 30px;text-align:left;font-weight:700;color:#0a6b2e;min-height:26px;display:flex;align-items:center}
+.cas .da{grid-column:2;grid-row:2;border-top:2px solid #111;padding:3px 0 3px 30px;text-align:left;min-width:0;display:flex;align-items:center}
+.cas .dv{grid-column:1;grid-row:2;border-right:2px solid #111;padding:3px 8px 3px 0;text-align:right;align-self:start;min-height:1.5em}
+.cas .work{grid-column:2;grid-row:3;margin-top:3px;min-height:0;height:100%;width:100%;background-image:linear-gradient(to right,#cfd4dc 1px,transparent 1px),linear-gradient(to bottom,#cfd4dc 1px,transparent 1px);background-size:22px 21px;background-position:8px 0;border:1px solid #cfd4dc;border-radius:4px;padding:4px 0 4px 8px;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start}
+.cas .algo-wrap{align-items:flex-start;margin-top:0}
+.cas .algo-footer{padding-left:22px}
+.sheet.no-grid .cas .work{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(.3in - 1px),#d6d9de calc(.3in - 1px),#d6d9de .3in);background-size:auto;background-position:0 0;border:none;border-radius:0}
+.cas .idx{top:2px;left:4px}
+
+@media print{
+  @page{size:letter;margin:0}
+  body{background:#fff;padding:0;min-height:0}
+  .controls{display:none}
+  .sheet{box-shadow:none;margin:0;width:8.5in;height:11in}
+  .cell-box,.cell-box.ans-cell,.cas .work,.sq,.sq.minus,.sq.rem,.sq.final,.part-badge{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+
+<div class="controls">
+  <div class="group">
+    <span class="lbl">Nivel</span>
+    <button class="round" id="lvDown" title="Bajar nivel" disabled="">−</button>
+    <span class="num" id="lvl">1</span>
+    <button class="round" id="lvUp" title="Subir nivel">+</button>
+  </div>
+  <div class="group">
+    <span class="lbl">Divisiones</span>
+    <button class="round" id="cDown" title="Menos divisiones">−</button>
+    <span class="num" id="cnt">6</span>
+    <button class="round" id="cUp" title="Más divisiones">+</button>
+  </div>
+  <div class="group">
+    <button id="mode">Modo sencillo</button>
+    <button id="toggleGrid" class="active-toggle">Cuadrícula: Sí</button>
+    <button id="regen">Nuevos ejercicios</button>
+    <button id="noExact">Permitir exactas</button>
+    <button id="toggleAns">Ocultar resolución</button>
+    <button class="primary" id="save">Imprimir</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="head">
+    <h1 id="title">Divisiones · Nivel 1</h1>
+    <p id="desc">Divisor de 1 cifra, cociente de 1 cifra · Procedimiento con resta · Modo casita</p>
+    <div class="fields"><span>Nombre:</span><span>Fecha:</span></div>
+  </div>
+  <div class="grid casita" id="grid" style="grid-template-rows: repeat(3, 1fr);"><div class="p cas">
+      <span class="idx">1</span>
+      <div class="da"><span class="num-grid"><span class="cell-box">2</span><span class="cell-box">5</span></span></div>
+      <div class="dv"><span class="num-grid"><span class="cell-box">3</span></span></div>
+      <div class="co"><span class="num-grid"><span class="cell-box ghost-cell">0</span><span class="cell-box ans-cell">8</span></span><span class="part-badge r-badge" style="margin-left:6px">R</span><span class="num-grid"><span class="cell-box ans-cell">1</span></span></div>
+      <div class="work"><div class="algo-wrap"><div class="algo-rows"><div class="algo-row "><span class="sq empty"></span><span class="sq rem">2</span><span class="sq rem">5</span></div><div class="algo-row sub-line"><span class="sq minus">−</span><span class="sq ">2</span><span class="sq ">4</span></div><div class="algo-row "><span class="sq empty"></span><span class="sq empty"></span><span class="sq final">1</span></div></div><div class="algo-footer">Cociente: 8 · Residuo: 1</div></div></div>
+    </div><div class="p cas">
+      <span class="idx">2</span>
+      <div class="da"><span class="num-grid"><span class="cell-box">1</span><span class="cell-box">4</span></span></div>
+      <div class="dv"><span class="num-grid"><span class="cell-box">3</span></span></div>
+      <div class="co"><span class="num-grid"><span class="cell-box ghost-cell">0</span><span class="cell-box ans-cell">4</span></span><span class="part-badge r-badge" style="margin-left:6px">R</span><span class="num-grid"><span class="cell-box ans-cell">2</span></span></div>
+      <div class="work"><div class="algo-wrap"><div class="algo-rows"><div class="algo-row "><span class="sq empty"></span><span class="sq rem">1</span><span class="sq rem">4</span></div><div class="algo-row sub-line"><span class="sq minus">−</span><span class="sq ">1</span><span class="sq ">2</span></div><div class="algo-row "><span class="sq empty"></span><span class="sq empty"></span><span class="sq final">2</span></div></div><div class="algo-footer">Cociente: 4 · Residuo: 2</div></div></div>
+    </div><div class="p cas">
+      <span class="idx">3</span>
+      <div class="da"><span class="num-grid"><span class="cell-box">5</span></span></div>
+      <div class="dv"><span class="num-grid"><span class="cell-box">2</span></span></div>
+      <div class="co"><span class="num-grid"><span class="cell-box ans-cell">2</span></span><span class="part-badge r-badge" style="margin-left:6px">R</span><span class="num-grid"><span class="cell-box ans-cell">1</span></span></div>
+      <div class="work"><div class="algo-wrap"><div class="algo-rows"><div class="algo-row "><span class="sq empty"></span><span class="sq rem">5</span></div><div class="algo-row sub-line"><span class="sq minus">−</span><span class="sq ">4</span></div><div class="algo-row "><span class="sq empty"></span><span class="sq final">1</span></div></div><div class="algo-footer">Cociente: 2 · Residuo: 1</div></div></div>
+    </div><div class="p cas">
+      <span class="idx">4</span>
+      <div class="da"><span class="num-grid"><span class="cell-box">2</span><span class="cell-box">0</span></span></div>
+      <div class="dv"><span class="num-grid"><span class="cell-box">3</span></span></div>
+      <div class="co"><span class="num-grid"><span class="cell-box ghost-cell">0</span><span class="cell-box ans-cell">6</span></span><span class="part-badge r-badge" style="margin-left:6px">R</span><span class="num-grid"><span class="cell-box ans-cell">2</span></span></div>
+      <div class="work"><div class="algo-wrap"><div class="algo-rows"><div class="algo-row "><span class="sq empty"></span><span class="sq rem">2</span><span class="sq rem">0</span></div><div class="algo-row sub-line"><span class="sq minus">−</span><span class="sq ">1</span><span class="sq ">8</span></div><div class="algo-row "><span class="sq empty"></span><span class="sq empty"></span><span class="sq final">2</span></div></div><div class="algo-footer">Cociente: 6 · Residuo: 2</div></div></div>
+    </div><div class="p cas">
+      <span class="idx">5</span>
+      <div class="da"><span class="num-grid"><span class="cell-box">1</span><span class="cell-box">7</span></span></div>
+      <div class="dv"><span class="num-grid"><span class="cell-box">2</span></span></div>
+      <div class="co"><span class="num-grid"><span class="cell-box ghost-cell">0</span><span class="cell-box ans-cell">8</span></span><span class="part-badge r-badge" style="margin-left:6px">R</span><span class="num-grid"><span class="cell-box ans-cell">1</span></span></div>
+      <div class="work"><div class="algo-wrap"><div class="algo-rows"><div class="algo-row "><span class="sq empty"></span><span class="sq rem">1</span><span class="sq rem">7</span></div><div class="algo-row sub-line"><span class="sq minus">−</span><span class="sq ">1</span><span class="sq ">6</span></div><div class="algo-row "><span class="sq empty"></span><span class="sq empty"></span><span class="sq final">1</span></div></div><div class="algo-footer">Cociente: 8 · Residuo: 1</div></div></div>
+    </div><div class="p cas">
+      <span class="idx">6</span>
+      <div class="da"><span class="num-grid"><span class="cell-box">1</span><span class="cell-box">7</span></span></div>
+      <div class="dv"><span class="num-grid"><span class="cell-box">3</span></span></div>
+      <div class="co"><span class="num-grid"><span class="cell-box ghost-cell">0</span><span class="cell-box ans-cell">5</span></span><span class="part-badge r-badge" style="margin-left:6px">R</span><span class="num-grid"><span class="cell-box ans-cell">2</span></span></div>
+      <div class="work"><div class="algo-wrap"><div class="algo-rows"><div class="algo-row "><span class="sq empty"></span><span class="sq rem">1</span><span class="sq rem">7</span></div><div class="algo-row sub-line"><span class="sq minus">−</span><span class="sq ">1</span><span class="sq ">5</span></div><div class="algo-row "><span class="sq empty"></span><span class="sq empty"></span><span class="sq final">2</span></div></div><div class="algo-footer">Cociente: 5 · Residuo: 2</div></div></div>
+    </div></div>
+</div>
+
+<script>
+const LEVELS = [
+  { desc: "Divisor de 1 cifra, cociente de 1 cifra · Procedimiento con resta",
+    make(){ const d=R(2,5), q=R(1,9); return {a:d*q, d, q, r:0}; } },
+  { desc: "Divisor de 1 cifra, cociente de hasta 2 cifras · Procedimiento con resta",
+    make(){ const d=R(2,9), q=R(2,12); return {a:d*q, d, q, r:0}; } },
+  { desc: "Divisor de 1 cifra, dividendo de 3 cifras · Procedimiento con resta",
+    make(){ const d=R(2,9), q=R(10,99); return {a:d*q, d, q, r:0}; } },
+  { desc: "Divisor de 2 cifras, dividendo de 3 cifras con residuo · Procedimiento con resta",
+    make(){ const d=R(11,39), a=R(100,999); return {a, d, q:Math.floor(a/d), r:a%d}; } },
+  { desc: "Divisor de 2 cifras, dividendo de 4 cifras con residuo · Procedimiento con resta",
+    make(){ const d=R(12,99), a=R(1000,9999); return {a, d, q:Math.floor(a/d), r:a%d}; } }
+];
+
+const MIN_LV = 1, MAX_LV = LEVELS.length;
+const MODES = {
+  simple: { cols: 3, min: 3, max: 15, step: 3, def: 12 },
+  casita: { cols: 2, min: 2, max: 8,  step: 2, def: 6 }
+};
+
+const st = { level: 1, mode: "simple", count: 12, showAns: false, noExact: false, showGrid: true, items: [] };
+
+function R(min, max){ return Math.floor(Math.random()*(max-min+1))+min; }
+function M(){ return MODES[st.mode]; }
+
+function loadCfg(){
+  try{
+    const s = JSON.parse(localStorage.getItem("divisiones-proc-resta-cfg")||"{}");
+    if (s.level>=MIN_LV && s.level<=MAX_LV) st.level = s.level;
+    if (s.mode in MODES) st.mode = s.mode;
+    if (typeof s.showAns === "boolean") st.showAns = s.showAns;
+    if (typeof s.noExact === "boolean") st.noExact = s.noExact;
+    if (typeof s.showGrid === "boolean") st.showGrid = s.showGrid;
+  }catch(e){}
+  st.count = M().def;
+  try{
+    const s = JSON.parse(localStorage.getItem("divisiones-proc-resta-cfg")||"{}");
+    if (s.count>=M().min && s.count<=M().max) st.count = s.count;
+  }catch(e){}
+}
+function saveCfg(){
+  try{ localStorage.setItem("divisiones-proc-resta-cfg", JSON.stringify({level:st.level,mode:st.mode,count:st.count,showAns:st.showAns,noExact:st.noExact,showGrid:st.showGrid})); }catch(e){}
+}
+
+function generate(){
+  const L = LEVELS[st.level-1], seen = new Set(), items = [];
+  let guard = 0;
+  while (items.length < st.count && guard++ < 5000){
+    const it = L.make();
+    if (st.noExact && it.r === 0){ it.a = it.a + R(1, it.d-1); it.q = Math.floor(it.a/it.d); it.r = it.a % it.d; }
+    const key = it.a+"/"+it.d;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push(it);
+  }
+  st.items = items;
+}
+
+function getQuotientDigitPositions(it){
+  const digits = String(it.a).split("").map(Number);
+  const d = it.d;
+  const placements = [];
+
+  let idx = 0;
+  let currentVal = 0;
+  while (idx < digits.length){
+    currentVal = currentVal * 10 + digits[idx];
+    if (currentVal >= d || idx === digits.length - 1){
+      break;
+    }
+    idx++;
+  }
+
+  let qDigit = Math.floor(currentVal / d);
+  let rem = currentVal - qDigit * d;
+  placements.push({ digit: String(qDigit), colIdx: idx });
+
+  while (idx < digits.length - 1){
+    idx++;
+    currentVal = rem * 10 + digits[idx];
+    qDigit = Math.floor(currentVal / d);
+    rem = currentVal - qDigit * d;
+    placements.push({ digit: String(qDigit), colIdx: idx });
+  }
+
+  return placements;
+}
+
+function renderCasitaQuotientGrid(it){
+  const totalCols = String(it.a).length;
+  const placements = getQuotientDigitPositions(it);
+  const posMap = new Map(placements.map(p => [p.colIdx, p.digit]));
+
+  const cells = [];
+  for (let col = 0; col < totalCols; col++){
+    if (posMap.has(col)){
+      cells.push(`<span class="cell-box ans-cell">${posMap.get(col)}</span>`);
+    } else {
+      cells.push(`<span class="cell-box ghost-cell">0</span>`);
+    }
+  }
+
+  let extra = "";
+  if (it.r > 0){
+    const rCells = String(it.r).split("").map(ch => `<span class="cell-box ans-cell">${ch}</span>`).join("");
+    extra = `<span class="part-badge r-badge" style="margin-left:6px">R</span><span class="num-grid">${rCells}</span>`;
+  }
+
+  return `<span class="num-grid">${cells.join("")}</span>${extra}`;
+}
+
+function makeGridRow(digitsStr, endIdx, totalCols, opts = {}){
+  const { sign = "", cls = "", subLine = false } = opts;
+  const cells = new Array(totalCols).fill(null).map(()=>({ ch: "", cls: "empty" }));
+  const startIdx = endIdx - digitsStr.length + 1;
+  for (let k = 0; k < digitsStr.length; k++){
+    const pos = startIdx + k;
+    if (pos >= 0 && pos < totalCols){
+      cells[pos] = { ch: digitsStr[k], cls: cls || "" };
+    }
+  }
+  const signHtml = sign === "−"
+    ? `<span class="sq minus">−</span>`
+    : `<span class="sq empty"></span>`;
+  const cellsHtml = cells.map(c =>
+    `<span class="sq ${c.cls}">${c.ch}</span>`
+  ).join("");
+  return `<div class="algo-row ${subLine ? "sub-line" : ""}">${signHtml}${cellsHtml}</div>`;
+}
+
+function renderStandardDivisionSteps(it){
+  const digits = String(it.a).split("").map(Number);
+  const totalCols = digits.length;
+  const d = it.d;
+  const rows = [];
+
+  let idx = 0;
+  let currentVal = 0;
+  while (idx < digits.length){
+    currentVal = currentVal * 10 + digits[idx];
+    if (currentVal >= d || idx === digits.length - 1){
+      break;
+    }
+    idx++;
+  }
+
+  let qDigit = Math.floor(currentVal / d);
+  let prod = qDigit * d;
+  let rem = currentVal - prod;
+
+  rows.push(makeGridRow(String(currentVal), idx, totalCols, { cls: "rem" }));
+  rows.push(makeGridRow(String(prod), idx, totalCols, { sign: "−", subLine: true }));
+
+  while (idx < digits.length){
+    const isLastDigit = (idx === digits.length - 1);
+    rows.push(makeGridRow(String(rem), idx, totalCols, { cls: isLastDigit ? "final" : "rem" }));
+    if (isLastDigit) break;
+
+    idx++;
+    currentVal = rem * 10 + digits[idx];
+    qDigit = Math.floor(currentVal / d);
+    prod = qDigit * d;
+    rem = currentVal - prod;
+
+    rows.push(makeGridRow(String(currentVal), idx, totalCols, { cls: "rem" }));
+    rows.push(makeGridRow(String(prod), idx, totalCols, { sign: "−", subLine: true }));
+  }
+
+  const footer = it.r > 0
+    ? `Cociente: ${it.q} · Residuo: ${it.r}`
+    : `Cociente: ${it.q} · Residuo: 0`;
+
+  return `<div class="algo-wrap"><div class="algo-rows">${rows.join("")}</div><div class="algo-footer">${footer}</div></div>`;
+}
+
+function renderNumberGrid(val){
+  const chars = String(val).split("");
+  return `<span class="num-grid">${chars.map(ch => `<span class="cell-box">${ch}</span>`).join("")}</span>`;
+}
+
+function renderSimpleAnswerGrid(it){
+  const qCells = String(it.q).split("").map(ch => `<span class="cell-box ans-cell">${ch}</span>`).join("");
+  let html = `<span class="part-badge c-badge">C</span><span class="num-grid">${qCells}</span>`;
+  if (it.r > 0){
+    const rCells = String(it.r).split("").map(ch => `<span class="cell-box ans-cell">${ch}</span>`).join("");
+    html += `<span class="part-badge r-badge">R</span><span class="num-grid">${rCells}</span>`;
+  }
+  return html;
+}
+
+function renderSimple(it, i){
+  return `<div class="p">
+      <span class="idx">${i+1}</span>
+      <span class="n">${renderNumberGrid(it.a)}<span class="op-sym">÷</span>${renderNumberGrid(it.d)}<span class="op-sym">=</span></span>
+      <span class="ans-row">${st.showAns ? renderSimpleAnswerGrid(it) : `<span class="line"></span>`}</span>
+      ${st.showAns ? renderStandardDivisionSteps(it) : ""}
+    </div>`;
+}
+
+function renderCasita(it, i){
+  return `<div class="p cas">
+      <span class="idx">${i+1}</span>
+      <div class="da">${renderNumberGrid(it.a)}</div>
+      <div class="dv">${renderNumberGrid(it.d)}</div>
+      <div class="co">${st.showAns ? renderCasitaQuotientGrid(it) : ""}</div>
+      <div class="work">${st.showAns ? renderStandardDivisionSteps(it) : ""}</div>
+    </div>`;
+}
+
+function render(){
+  const L = LEVELS[st.level-1], m = M();
+  document.getElementById("lvl").textContent = st.level;
+  document.getElementById("cnt").textContent = st.count;
+  document.getElementById("title").textContent = `Divisiones · Nivel ${st.level}`;
+  document.getElementById("desc").textContent = L.desc + (st.mode==="casita" ? " · Modo casita" : "");
+  document.getElementById("lvDown").disabled = st.level<=MIN_LV;
+  document.getElementById("lvUp").disabled = st.level>=MAX_LV;
+  document.getElementById("cDown").disabled = st.count<=m.min;
+  document.getElementById("cUp").disabled = st.count>=m.max;
+  document.getElementById("mode").textContent = st.mode==="casita" ? "Modo sencillo" : "Modo casita";
+  document.getElementById("toggleAns").textContent = st.showAns ? "Ocultar resolución" : "Resolver";
+  document.getElementById("noExact").textContent = st.noExact ? "Permitir exactas" : "Sin exactas";
+
+  const gridBtn = document.getElementById("toggleGrid");
+  gridBtn.textContent = st.showGrid ? "Cuadrícula: Sí" : "Cuadrícula: No";
+  gridBtn.className = st.showGrid ? "active-toggle" : "";
+
+  const sheet = document.getElementById("sheet");
+  sheet.classList.toggle("no-grid", !st.showGrid);
+
+  const rows = Math.ceil(st.count / m.cols);
+  const grid = document.getElementById("grid");
+  grid.className = "grid " + (st.mode==="casita" ? "casita" : "simple");
+  grid.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  grid.innerHTML = st.items.map((it,i)=> st.mode==="casita" ? renderCasita(it,i) : renderSimple(it,i)).join("");
+}
+
+function regenerate(){ generate(); render(); saveCfg(); }
+
+document.getElementById("lvUp").onclick = ()=>{ if(st.level<MAX_LV){ st.level++; regenerate(); } };
+document.getElementById("lvDown").onclick = ()=>{ if(st.level>MIN_LV){ st.level--; regenerate(); } };
+document.getElementById("cUp").onclick = ()=>{ const m=M(); if(st.count<m.max){ st.count+=m.step; regenerate(); } };
+document.getElementById("cDown").onclick = ()=>{ const m=M(); if(st.count>m.min){ st.count-=m.step; regenerate(); } };
+document.getElementById("mode").onclick = ()=>{
+  st.mode = st.mode==="casita" ? "simple" : "casita";
+  st.count = M().def;
+  regenerate();
+};
+document.getElementById("toggleGrid").onclick = ()=>{ st.showGrid = !st.showGrid; render(); saveCfg(); };
+document.getElementById("regen").onclick = regenerate;
+document.getElementById("noExact").onclick = ()=>{ st.noExact = !st.noExact; regenerate(); };
+document.getElementById("toggleAns").onclick = ()=>{ st.showAns = !st.showAns; render(); saveCfg(); };
+document.getElementById("save").onclick = ()=>{ window.print(); };
+
+loadCfg();
+regenerate();
+</script>
+
+</body></html>
