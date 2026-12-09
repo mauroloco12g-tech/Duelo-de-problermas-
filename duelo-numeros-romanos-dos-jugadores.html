@@ -16,9 +16,11 @@ button{font:inherit;font-weight:800;border:0;border-radius:13px;padding:12px 17p
 .game{background:#f3faff;border:3px dashed #78c9ee;border-radius:24px;padding:clamp(16px,3vw,28px);text-align:center}.round{font-weight:bold;color:#575a8b}.instruction{font-size:clamp(1.2rem,3vw,1.7rem);font-weight:bold;margin:12px 0}.challenge{font-size:clamp(3rem,10vw,6rem);font-weight:900;color:#7b4ce0;margin:10px 0;overflow-wrap:anywhere}.answerrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.answerrow input{font-size:1.5rem;text-align:center;width:min(330px,100%);padding:13px;border:3px solid #b9b8ee;border-radius:14px;text-transform:uppercase}.feedback{font-size:1.2rem;font-weight:bold;min-height:32px;margin:14px 0}.hint{background:#fff5c9;padding:12px;border-radius:14px;margin-top:15px;display:none;text-align:left}.bottom{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:17px}.rules{margin-top:18px;padding:15px;border-radius:18px;background:#f7f0ff;display:none}.rules-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.rules-grid div{background:white;padding:9px;border-radius:10px;text-align:center;font-weight:bold}.small{font-size:.92rem;color:#5c5d7b}
 @media(max-width:600px){.players{grid-template-columns:1fr}.rules-grid{grid-template-columns:repeat(2,1fr)}}
 @media print{body{background:white;padding:0}main{box-shadow:none;border:0}.controls,.bottom,.answerrow button{display:none}}
+.btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
 </style>
 </head>
 <body>
+ <button onclick="history.back()" class="btn-regresar">Regresar</button>
 <main>
 <header><h1>🏛️ Duelo Romano ⚔️</h1><p>¡Dos jugadores, retos romanos y una sola corona!</p></header>
 <section class="players">
