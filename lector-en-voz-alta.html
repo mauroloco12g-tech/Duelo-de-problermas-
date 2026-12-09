@@ -28,10 +28,11 @@
         button:nth-child(4):hover { background-color: #bd2130; }
         button:nth-child(5) { background-color: #6c757d; color: white; }
         button:nth-child(5):hover { background-color: #545b62; }
+        .btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
     </style>
 </head>
 <body>
-
+<button onclick="history.back()" class="btn-regresar">Regresar</button>
     <h2>Lector de Texto y Documentos</h2>
     
     <div class="file-upload" id="dropZone">
