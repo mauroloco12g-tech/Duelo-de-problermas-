@@ -150,9 +150,11 @@
   .carretilla.resaltada { background: #2e9e4f; color: #fff; border-color: #2e9e4f; }
   .carretilla.leyendo, .pieza.leyendo { background: #2a7ae2 !important; color: #fff !important; border-color: #2a7ae2 !important; transform: scale(2); z-index: 5; position: relative; }
   @media (prefers-reduced-motion: reduce) { .carretilla { transition: none; } }
+  .btn-regresar { position: fixed; top: 20px; left: 20px; padding: 10px 15px; background-color: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer}
 </style>
 </head>
 <body>
+  <button onclick="history.back()" class="btn-regresar">Regresar</button>
 <div class="contenedor">
   <div class="acciones" style="margin:0 0 6px"><button class="btn secundario" id="btnModo" onclick="cambiarModo()">📱 Cambiar a celular</button> <button class="btn secundario" id="btnTema" onclick="cambiarTema()">🎨 Tema: claro</button></div>
   <header>
