@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¡Pizza de fracciones! — Taller interactivo</title>
+<style>
+:root{--ink:#24305e;--pink:#ff4fa3;--yellow:#ffd93d;--blue:#55d6ff;--green:#6ee7a8;--purple:#9b7bff}
+*{box-sizing:border-box} body{margin:0;font-family:"Trebuchet MS",Arial,sans-serif;color:var(--ink);background:linear-gradient(135deg,#fff4a8,#ffd6ed 48%,#c9f4ff);min-height:100vh}
+header{padding:20px 16px;text-align:center;background:linear-gradient(100deg,#ff4fa3,#8b5cf6,#23c8db);color:white;box-shadow:0 5px 0 #ffffff88}
+h1{margin:0;font-size:clamp(2rem,5vw,3.5rem);text-shadow:3px 3px #663399} header p{margin:8px 0 0;font-weight:bold;font-size:1.05rem}
+main{max-width:1200px;margin:18px auto;padding:0 14px 30px}
+.toolbar,.panel{background:#ffffffed;border:4px solid white;border-radius:22px;padding:16px;box-shadow:0 8px 0 #5c54a333;margin-bottom:16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+button,select{font:inherit;font-weight:bold;border:0;border-radius:14px;padding:12px 16px;cursor:pointer;box-shadow:0 4px 0 #0002;transition:transform .12s}
+button:hover{transform:translateY(-2px)} button:active{transform:translateY(2px);box-shadow:0 1px 0 #0002}
+.primary{background:var(--pink);color:white}.blue{background:#35c8f4;color:#12305b}.yellow{background:var(--yellow);color:#523b00}.green{background:var(--green);color:#14583b}.purple{background:var(--purple);color:white}.white{background:#f0f2ff;color:#303b77}
+label{font-weight:bold;display:flex;align-items:center;gap:8px}select{background:#fff4a8;border:2px solid #f6c928}
+.layout{display:grid;grid-template-columns:minmax(280px,1fr) minmax(300px,1.1fr);gap:16px}
+.panel h2{margin:0 0 12px;font-size:1.35rem}.instruction{background:#fff5bc;border-radius:14px;padding:12px;font-weight:bold;line-height:1.5}
+.problem{display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;margin:14px 0}
+.fraction{display:inline-flex;flex-direction:column;align-items:center;font-size:2rem;font-weight:900;line-height:1.05;min-width:42px}
+.fraction .bar{height:4px;background:currentColor;width:100%;margin:4px 0}
+.big{font-size:2.6rem;color:#e83e8c}
+.pizza-wrap{display:flex;justify-content:center;align-items:center;min-height:280px;padding:10px;background:radial-gradient(circle,#fff 0,#fff7dc 72%,#ffe5a8 100%);border-radius:22px;border:3px dashed #ffb84d}
+svg.pizza{width:min(100%,330px);height:auto;overflow:visible;touch-action:none}
+.drop-hint{text-align:center;font-weight:bold;color:#6b5ba7;margin:6px 0}
+.pieces{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;min-height:90px;padding:12px;background:#f2edff;border-radius:18px;border:2px dashed #b8a6ff}
+.piece{width:72px;height:72px;cursor:grab;touch-action:none;user-select:none;filter:drop-shadow(0 3px 2px #0002);transition:transform .12s}
+.piece:active{cursor:grabbing;transform:scale(1.08)}.piece svg{width:100%;height:100%;overflow:visible}
+.stats{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.stat{background:#e9f9ff;border-radius:12px;padding:9px 13px;font-weight:bold}
+.message{font-weight:900;text-align:center;font-size:1.15rem;min-height:32px;margin-top:12px;color:#6b35b5}
+.answer-row{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.answer-row input{width:70px;font-size:1.3rem;text-align:center;padding:8px;border:3px solid #b7a8ff;border-radius:12px;font-weight:bold}
+.small{font-size:.92rem;color:#4b5480}
+#comparePanel{border-color:#ffe17a;background:#fffdf5}
+.compareChoice{min-width:125px}
+footer{text-align:center;padding:0 12px 20px;font-weight:bold;color:#594c8a}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.toolbar button{flex:1 1 40%}.pizza-wrap{min-height:230px}}
+</style>
+</head>
+<body>
+<header><h1>🍕 ¡PIZZA DE FRACCIONES! 🍕</h1><p>Arrastra las piezas, arma la pizza y descubre las fracciones</p></header>
+<main>
+ <section class="toolbar">
+  <button class="primary" id="newBtn">🎲 Nuevo ejercicio</button>
+  <label>Tipo de piezas
+   <select id="denom">
+    <option value="random">¡Mezcladas!</option><option value="2">Medios (1/2)</option><option value="3">Tercios (1/3)</option><option value="4">Cuartos (1/4)</option><option value="5">Quintos (1/5)</option><option value="6">Sextos (1/6)</option><option value="7">Séptimos (1/7)</option><option value="8">Octavos (1/8)</option><option value="9">Novenos (1/9)</option><option value="10">Décimos (1/10)</option>
+   </select>
+  </label>
+  <button class="blue" id="resetBtn">↩️ Vaciar pizza</button>
+  <button class="yellow" id="checkBtn">✅ Revisar</button>
+  <button class="green" id="showBtn">💡 Mostrar respuesta</button>
+  <button class="purple" id="smaller">A−</button><button class="purple" id="larger">A+</button>
+  <label>Dificultad
+   <select id="difficulty"><option value="1">Nivel 1 · Construir</option><option value="2">Nivel 2 · Comparar</option><option value="3">Nivel 3 · Retos mixtos</option></select>
+  </label>
+ </section>
+ <div class="layout">
+  <section class="panel" id="mainPanel">
+   <h2>🎯 Tu reto</h2>
+   <div class="instruction" id="instructions">Arrastra a la pizza la cantidad de piezas indicada. ¡Cada pieza representa una parte igual!</div>
+   <div class="problem">
+    <div><div class="small">Arma esta fracción:</div><div class="fraction big"><span id="num">3</span><span class="bar"></span><span id="denNum">8</span></div></div>
+    <div style="font-size:3rem">➡️</div>
+    <div><div class="small">Piezas colocadas</div><div class="fraction"><span id="placed">0</span><span class="bar"></span><span id="total">8</span></div></div>
+   </div>
+   <div class="pizza-wrap" id="dropzone" aria-label="Zona para armar la pizza"><svg class="pizza" id="pizza" viewBox="0 0 300 300" role="img" aria-label="Pizza dividida en partes"></svg></div>
+   <div class="drop-hint">👇 Suelta aquí las piezas para completar la pizza 👇</div>
+   <div class="stats"><div class="stat">⭐ Puntos: <span id="score">0</span></div><div class="stat">🔥 Racha: <span id="streak">0</span></div></div>
+   <div class="message" id="message" aria-live="polite">¡Tú puedes! Arrastra una pieza a la pizza.</div>
+  </section>
+  <section class="panel">
+   <h2>🧩 Piezas para arrastrar</h2>
+   <p class="small">Toma una pieza con el ratón o con el dedo y suéltala dentro de la pizza. Puedes quitar una pieza tocando una parte ya colocada.</p>
+   <div class="pieces" id="pieces"></div>
+   <h2 style="margin-top:18px">✍️ Escribe la fracción que armaste</h2>
+   <div class="answer-row">
+    <input id="answerN" type="number" min="0" max="10" value="0" aria-label="Numerador"><span style="font-size:1.5rem;font-weight:bold">/</span><input id="answerD" type="number" min="2" max="10" value="8" aria-label="Denominador">
+    <button class="blue" id="answerBtn">Comprobar fracción</button>
+   </div>
+   <p class="small" style="text-align:center">Consejo: el número de arriba cuenta las piezas usadas; el de abajo indica en cuántas partes iguales se dividió la pizza.</p>
+  </section>
+ </div>
+ <section class="panel" id="comparePanel">
+  <h2>⚖️ ¡Compara dos pizzas!</h2>
+  <p class="instruction" id="comparePrompt">Observa las dos pizzas y decide cuál representa una fracción mayor, o si son iguales.</p>
+  <div class="layout">
+   <div>
+    <h2 style="text-align:center">🍕 Pizza A</h2>
+    <div class="pizza-wrap"><svg class="pizza" id="pizzaA" viewBox="0 0 300 300"></svg></div>
+    <div class="fraction" style="margin:12px auto;color:#e83e8c"><span id="aNum">1</span><span class="bar"></span><span id="aDen">2</span></div>
+    <div class="answer-row"><button class="blue compareChoice" data-choice="A">A es mayor</button></div>
+   </div>
+   <div>
+    <h2 style="text-align:center">🍕 Pizza B</h2>
+    <div class="pizza-wrap"><svg class="pizza" id="pizzaB" viewBox="0 0 300 300"></svg></div>
+    <div class="fraction" style="margin:12px auto;color:#6b35b5"><span id="bNum">1</span><span class="bar"></span><span id="bDen">4</span></div>
+    <div class="answer-row"><button class="purple compareChoice" data-choice="B">B es mayor</button></div>
+   </div>
+  </div>
+  <div class="answer-row"><button class="yellow compareChoice" data-choice="=">Son iguales</button><button class="primary" id="newCompare">🎲 Nueva comparación</button></div>
+  <div class="message" id="compareMessage" aria-live="polite">Elige cuál pizza representa una fracción mayor.</div>
+  <p class="small">Nivel avanzado: compara el tamaño de la parte coloreada, no solo los números. Por ejemplo, 3/4 es mayor que 2/3 aunque 4 sea mayor que 3.</p>
+ </section>
+</main>
+<footer>🌈 ¡Aprender fracciones es más divertido cuando las puedes tocar y construir! 🌈</footer>
+<script>
+const $=id=>document.getElementById(id);
+const colors=['#ff5b65','#ff9f1c','#ffd93d','#6ee7a8','#35c8f4','#7b7cff','#b77bff','#ff75c3','#8bd448','#ff8057'];
+let denominator=8,target=3,placed=new Set(),score=0,streak=0,fontScale=1;
+let compareA={n:1,d:2},compareB={n:1,d:4},compareAnswered=false;
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs={}){let e=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);return e}
+function slicePath(cx,cy,r,start,end){const x1=cx+r*Math.cos(start),y1=cy+r*Math.sin(start),x2=cx+r*Math.cos(end),y2=cy+r*Math.sin(end);const large=end-start>Math.PI?1:0;return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`}
+function drawPizza(){
+ const svg=$('pizza');svg.innerHTML='';
+ // golden crust
+ svg.append(el('circle',{cx:150,cy:150,r:139,fill:'#d88b2c',stroke:'#a85e16','stroke-width':3}));
+ svg.append(el('circle',{cx:150,cy:150,r:130,fill:'#ffe2a1',stroke:'#f7c45c','stroke-width':2}));
+ for(let i=0;i<denominator;i++){
+  const a=-Math.PI/2+i*2*Math.PI/denominator,b=-Math.PI/2+(i+1)*2*Math.PI/denominator;
+  const path=el('path',{d:slicePath(150,150,126,a,b),fill:placed.has(i)?colors[i%colors.length]:'#fff9e8',stroke:'#b66b24','stroke-width':2.5,cursor:placed.has(i)?'pointer':'default'});
+  if(placed.has(i)){path.setAttribute('stroke','#fff');path.setAttribute('stroke-width','3')}
+  path.addEventListener('click',()=>{if(placed.has(i)){placed.delete(i);update();drawPizza();}});
+  svg.append(path);
+  // pepperoni on placed pieces
+  if(placed.has(i)){let mid=(a+b)/2;svg.append(el('circle',{cx:150+65*Math.cos(mid),cy:150+65*Math.sin(mid),r:7,fill:'#c62828',stroke:'#ffb3a5','stroke-width':2}))}
+  // label each slice
+  const mid=(a+b)/2,tx=150+94*Math.cos(mid),ty=150+94*Math.sin(mid);
+  const t=el('text',{x:tx,y:ty+5,'text-anchor':'middle','font-size':denominator>7?11:13,'font-weight':'bold',fill:placed.has(i)?'#fff':'#8b6428','pointer-events':'none'});t.textContent=i+1;svg.append(t);
+ }
+}
+function drawFractionPizza(id,frac,seed){
+ const svg=$(id);svg.innerHTML='';
+ svg.append(el('circle',{cx:150,cy:150,r:139,fill:'#d88b2c',stroke:'#a85e16','stroke-width':3}));
+ svg.append(el('circle',{cx:150,cy:150,r:130,fill:'#ffe2a1',stroke:'#f7c45c','stroke-width':2}));
+ for(let i=0;i<frac.d;i++){
+  const a=-Math.PI/2+i*2*Math.PI/frac.d,b=-Math.PI/2+(i+1)*2*Math.PI/frac.d;
+  svg.append(el('path',{d:slicePath(150,150,126,a,b),fill:i<frac.n?colors[(i+seed)%colors.length]:'#fff9e8',stroke:'#b66b24','stroke-width':2}));
+  const mid=(a+b)/2,tx=150+94*Math.cos(mid),ty=150+94*Math.sin(mid);
+  const t=el('text',{x:tx,y:ty+5,'text-anchor':'middle','font-size':frac.d>7?10:13,'font-weight':'bold',fill:i<frac.n?'#fff':'#8b6428'});t.textContent=i+1;svg.append(t);
+ }
+}
+function updateComparison(){
+ drawFractionPizza('pizzaA',compareA,0);drawFractionPizza('pizzaB',compareB,3);
+ $('aNum').textContent=compareA.n;$('aDen').textContent=compareA.d;
+ $('bNum').textContent=compareB.n;$('bDen').textContent=compareB.d;
+ $('compareMessage').textContent='¿Cuál tiene más pizza coloreada? Elige A, B o “Son iguales”.';
+ compareAnswered=false;
+}
+function newComparison(){
+ const denoms=[2,3,4,5,6,7,8,9,10];
+ const diff=Number($('difficulty').value);
+ compareA.d=denoms[Math.floor(Math.random()*denoms.length)];
+ compareB.d=diff===1?compareA.d:denoms[Math.floor(Math.random()*denoms.length)];
+ compareA.n=1+Math.floor(Math.random()*compareA.d);
+ compareB.n=1+Math.floor(Math.random()*compareB.d);
+ if(diff===1){compareB.d=compareA.d;compareB.n=1+Math.floor(Math.random()*compareB.d);}
+ if(diff===2 && compareA.n/compareA.d===compareB.n/compareB.d){compareB.n=compareB.n===compareB.d?compareB.n-1:compareB.n+1;}
+ if(diff===3 && Math.random()<.5){compareA.n=Math.min(compareA.d,compareA.n+1);compareB.n=Math.max(1,compareB.n-1);}
+ $('comparePrompt').textContent=diff===1?'Nivel 1: compara fracciones con el mismo denominador.':diff===2?'Nivel 2: compara denominadores diferentes.':'Nivel 3: reto mixto. ¡Piensa en el tamaño real de cada parte!';
+ updateComparison();
+}
+function miniSlice(i){const svg=el('svg',{viewBox:'0 0 100 100'});svg.append(el('circle',{cx:50,cy:50,r:46,fill:'#d88b2c'}));svg.append(el('path',{d:slicePath(50,50,42,-Math.PI/2,-Math.PI/2+2*Math.PI/denominator),fill:colors[i%colors.length],stroke:'#fff','stroke-width':2}));svg.append(el('circle',{cx:50,cy:50,r:3,fill:'#fff4bd'}));return svg}
+function drawPieces(){
+ const box=$('pieces');box.innerHTML='';
+ for(let i=0;i<denominator;i++){
+  if(placed.has(i))continue;
+  const p=document.createElement('div');p.className='piece';p.draggable=true;p.setAttribute('role','button');p.setAttribute('aria-label',`Pieza ${i+1}`);
+  p.append(miniSlice(i));p.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move'});
+  p.addEventListener('click',()=>{placePiece(i)});
+  // Touch/pointer drag support for tablets and mouse
+  p.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;e.preventDefault();p.setPointerCapture(e.pointerId);p.style.opacity='.55';});
+  p.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;p.style.opacity='1';const r=$('dropzone').getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)placePiece(i);});
+  box.append(p);
+ }
+}
+function placePiece(i){if(placed.has(i))return;placed.add(i);update();drawPizza();drawPieces();if(placed.size===target){$('message').textContent='🎉 ¡Completaste la cantidad pedida! Ahora revisa tu respuesta.';}}
+function update(){
+ $('num').textContent=target;$('denNum').textContent=denominator;$('placed').textContent=placed.size;$('total').textContent=denominator;
+ $('answerN').value=placed.size;$('answerD').value=denominator;$('score').textContent=score;$('streak').textContent=streak;
+}
+function newExercise(){
+ const sel=$('denom').value;denominator=sel==='random'?2+Math.floor(Math.random()*9):Number(sel);
+ const diff=Number($('difficulty').value);
+ target=diff===1?1+Math.floor(Math.random()*denominator):diff===2?Math.max(2,Math.ceil(denominator/2))+Math.floor(Math.random()*Math.max(1,denominator-Math.ceil(denominator/2)+1)):Math.max(1,denominator-1-Math.floor(Math.random()*Math.min(3,denominator-1)));target=Math.min(target,denominator);placed=new Set();
+ $('instructions').textContent=`La misión: coloca ${target} ${target===1?'pieza':'piezas'} de una pizza dividida en ${denominator} partes iguales. ¿Qué fracción representa?`;
+ $('message').textContent='¡Vamos! Arrastra las piezas a la pizza o tócalas para colocarlas.';update();drawPizza();drawPieces();
+}
+function check(){if(placed.size===target){score+=10;streak++;$('message').textContent='🌟 ¡Excelente! '+target+'/'+denominator+' está correcto. ¡Ganaste 10 puntos!';$('score').textContent=score;$('streak').textContent=streak;}else{streak=0;$('streak').textContent=streak;$('message').textContent=`Casi: llevas ${placed.size} de ${target} piezas. ¡Sigue intentando!`;}}
+$('dropzone').addEventListener('dragover',e=>{e.preventDefault();$('dropzone').style.borderColor='#ff4fa3'});
+$('dropzone').addEventListener('dragleave',()=>{$('dropzone').style.borderColor='#ffb84d'});
+$('dropzone').addEventListener('drop',e=>{e.preventDefault();$('dropzone').style.borderColor='#ffb84d';const i=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(i)&&i>=0&&i<denominator)placePiece(i)});
+$('newBtn').addEventListener('click',newExercise);
+$('resetBtn').addEventListener('click',()=>{placed.clear();update();drawPizza();drawPieces();$('message').textContent='Pizza vacía. ¡Arma la fracción de nuevo!'});
+$('checkBtn').addEventListener('click',check);
+$('showBtn').addEventListener('click',()=>{placed=new Set(Array.from({length:target},(_,i)=>i));update();drawPizza();drawPieces();$('message').textContent=`💡 Respuesta: ${target}/${denominator}. ¡Ahora prueba otro ejercicio!`});
+$('answerBtn').addEventListener('click',()=>{const n=Number($('answerN').value),d=Number($('answerD').value);if(n===target&&d===denominator){score+=5;$('score').textContent=score;$('message').textContent='🎊 ¡Fracción correcta! +5 puntos.';}else $('message').textContent=`Revisa: el reto pide ${target}/${denominator}. Cuenta las piezas y las partes totales.`});
+$('larger').addEventListener('click',()=>{fontScale=Math.min(1.4,fontScale+.1);document.querySelectorAll('.panel').forEach(p=>p.style.fontSize=fontScale+'rem')});
+$('smaller').addEventListener('click',()=>{fontScale=Math.max(.8,fontScale-.1);document.querySelectorAll('.panel').forEach(p=>p.style.fontSize=fontScale+'rem')});
+$('denom').addEventListener('change',newExercise);
+$('difficulty').addEventListener('change',()=>{newExercise();newComparison();});
+$('newCompare').addEventListener('click',newComparison);
+document.querySelectorAll('.compareChoice').forEach(btn=>btn.addEventListener('click',()=>{
+ if(compareAnswered)return;
+ const va=compareA.n/compareA.d,vb=compareB.n/compareB.d;
+ const correct=va>vb?'A':vb>va?'B':'=';
+ if(btn.dataset.choice===correct){score+=15;streak++;$('score').textContent=score;$('streak').textContent=streak;$('compareMessage').textContent='🎉 ¡Correcto! +15 puntos. '+compareA.n+'/'+compareA.d+' '+(correct==='A'?'>':correct==='B'?'<':'=')+' '+compareB.n+'/'+compareB.d;compareAnswered=true;}
+ else{$('compareMessage').textContent='💭 Inténtalo otra vez. Compara la parte coloreada de cada pizza.';streak=0;$('streak').textContent=streak;}
+}));
+newExercise();newComparison();
+</script>
+</body>
+</html>
