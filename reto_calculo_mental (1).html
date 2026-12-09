@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Reto de cálculo mental</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:16px;background:linear-gradient(135deg,#e7f2ff,#fff5d9);font-family:Arial,sans-serif;color:#183153}main{max-width:850px;margin:auto}h1{text-align:center;color:#20549a;font-size:clamp(27px,5vw,42px)}.panel{background:white;border:3px solid #25466e;border-radius:20px;padding:clamp(14px,3vw,26px);box-shadow:0 6px #c4d5e9}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.stat{background:#edf4ff;border:2px solid #aac5e8;border-radius:13px;text-align:center;padding:9px}.stat small{display:block;font-weight:bold}.stat strong{font-size:32px}.problem{margin:16px 0;background:#fff8d9;border:3px dashed #dfb33e;border-radius:17px;text-align:center;padding:18px 8px}#operation{font-size:clamp(42px,9vw,76px);font-weight:900;line-height:1.2}input{display:block;width:min(100%,350px);margin:15px auto;padding:12px;border:3px solid #7197c5;border-radius:12px;text-align:center;font-size:32px;font-weight:bold}button{border:2px solid #24446f;border-radius:12px;padding:11px 13px;font-size:15px;font-weight:bold;background:#f4f7ff;color:#172b4d;cursor:pointer}button:active{transform:translateY(2px)}.primary{background:#2464b5;color:white}.green{background:#19834d;color:white}.yellow{background:#ffcf55}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin:9px 0}.buttons button{flex:1 1 auto}.group{margin-top:17px}.group h2{font-size:18px;margin:0 0 7px}#feedback{text-align:center;min-height:30px;font-size:20px;font-weight:bold;margin:12px 0}.note{text-align:center;color:#586b83;font-size:14px}@media(max-width:520px){body{padding:8px}.stat strong{font-size:25px}.buttons button{font-size:13px;padding:10px 8px}}
+</style></head><body><main>
+<h1>🧠 Reto de Cálculo Mental</h1><p style="text-align:center">¡Resuelve, comprueba y mejora tu puntuación!</p>
+<section class="panel">
+<div class="stats"><div class="stat"><small>⭐ PUNTOS</small><strong id="score">0</strong></div><div class="stat"><small>🎯 NIVEL</small><strong id="level">1</strong></div><div class="stat"><small>✅ ACIERTOS</small><strong id="hits">0</strong></div></div>
+<div class="problem"><div id="operation">8 + 5 = ?</div><p>Escribe el resultado en el recuadro.</p></div>
+<input id="answer" type="number" inputmode="numeric" placeholder="Tu respuesta" aria-label="Tu respuesta">
+<div id="feedback" aria-live="polite"></div>
+<div class="buttons"><button class="primary" id="check">✓ Comprobar respuesta</button><button class="yellow" id="next">Siguiente ejercicio ➜</button><button id="reset">↻ Reiniciar ejercicio</button></div>
+<div class="group"><h2>Tipo de operación</h2><div class="buttons"><button class="kind" data-kind="suma">➕ Sumas</button><button class="kind" data-kind="resta">➖ Restas</button><button class="kind" data-kind="multi">✖ Multiplicaciones</button><button class="kind" data-kind="div">➗ Divisiones</button><button class="kind primary" data-kind="todas">Todas</button></div></div>
+<div class="group"><h2>Dificultad</h2><div class="buttons"><button id="down">⬇ Bajar nivel</button><button id="up">⬆ Subir nivel</button></div></div>
+<div class="group"><h2>Tamaño de letra</h2><div class="buttons"><button id="smaller">A− Reducir letra</button><button id="larger">A+ Agrandar letra</button></div></div>
+<div class="group"><h2>Modificar puntuación</h2><div class="buttons"><button id="minus">− Bajar 1 punto</button><button id="plus">+ Subir 1 punto</button><button id="zero">Poner en cero</button></div></div>
+<p class="note">Cada respuesta correcta suma 10 puntos. Las divisiones siempre tienen resultado entero.</p>
+</section></main>
+<script>
+(()=>{const $=id=>document.getElementById(id);let level=1,score=0,hits=0,font=1,kind='todas',q=null,checked=false;
+const sym={suma:'+',resta:'−',multi:'×',div:'÷'},rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function newQ(){let op=kind==='todas'?['suma','resta','multi','div'][rand(0,3)]:kind,a,b,ans,lo=10**(level-1),hi=10**level-1;
+if(op==='suma'){a=rand(lo,hi);b=rand(lo,hi);ans=a+b}
+if(op==='resta'){a=rand(lo,hi);b=rand(lo,hi);if(b>a)[a,b]=[b,a];ans=a-b}
+if(op==='multi'){let cap=Math.min(99,Math.max(10,Math.floor(Math.sqrt(hi))));a=rand(2,cap);b=rand(2,cap);ans=a*b}
+if(op==='div'){b=rand(2,Math.min(12,level+3));ans=rand(2,Math.min(99,level*10+8));a=b*ans}
+q={a,b,ans};checked=false;$('operation').textContent=`${a} ${sym[op]} ${b} = ?`;$('answer').value='';$('feedback').textContent='';$('answer').focus()}
+function update(){$('score').textContent=score;$('level').textContent=level;$('hits').textContent=hits}
+function check(){if(checked)return;if($('answer').value.trim()===''){$('feedback').textContent='Escribe una respuesta primero.';$('feedback').style.color='#a15b00';return}if(Number($('answer').value)===q.ans){checked=true;score+=10;hits++;update();$('feedback').textContent='¡Correcto! +10 puntos 🎉';$('feedback').style.color='#16834b'}else{$('feedback').textContent='No es correcto. ¡Inténtalo otra vez!';$('feedback').style.color='#c33b3b'}}
+$('check').onclick=check;$('answer').addEventListener('keydown',e=>{if(e.key==='Enter')check()});$('next').onclick=newQ;$('reset').onclick=()=>{$('answer').value='';checked=false;$('feedback').textContent='Ejercicio reiniciado. ¡Inténtalo!';$('feedback').style.color='#52657e'};
+$('up').onclick=()=>{level=Math.min(5,level+1);update();newQ()};$('down').onclick=()=>{level=Math.max(1,level-1);update();newQ()};
+function fontSet(){$('operation').style.fontSize=`clamp(${42*font}px,${9*font}vw,${76*font}px)`;$('answer').style.fontSize=(32*font)+'px'}
+$('larger').onclick=()=>{font=Math.min(1.6,font+.1);fontSet()};$('smaller').onclick=()=>{font=Math.max(.65,font-.1);fontSet()};
+$('plus').onclick=()=>{score++;update()};$('minus').onclick=()=>{score=Math.max(0,score-1);update()};$('zero').onclick=()=>{score=0;update()};
+document.querySelectorAll('.kind').forEach(btn=>btn.onclick=()=>{kind=btn.dataset.kind;document.querySelectorAll('.kind').forEach(b=>b.classList.toggle('primary',b===btn));newQ()});
+update();fontSet();newQ()})();
+</script></body></html>
