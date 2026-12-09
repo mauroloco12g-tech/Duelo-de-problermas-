@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ficha Didáctica: Ordenamos Números</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Quicksand:wght@500;700&display=swap');
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+        }
+
+        .title-font {
+            font-family: 'Fredoka', cursive;
+        }
+
+        /* Print optimization styles for Letter page */
+        @media print {
+            @page {
+                size: letter portrait;
+                margin: 8mm;
+            }
+
+            body {
+                background-color: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                color: #000000 !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-container {
+                box-shadow: none !important;
+                border: none !important;
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+
+            .exercise-card {
+                break-inside: avoid;
+                border: 2px dashed #4b5563 !important;
+                background-color: #ffffff !important;
+                box-shadow: none !important;
+                margin-bottom: 0.6rem !important;
+                padding: 0.6rem 0.8rem !important;
+            }
+
+            .number-box {
+                border: 2px solid #000000 !important;
+                background-color: #f9fafb !important;
+                color: #000000 !important;
+                font-weight: 700 !important;
+            }
+
+            .answer-slot {
+                border: 2px dashed #6b7280 !important;
+                background-color: #ffffff !important;
+            }
+
+            .answer-key-text {
+                color: #2563eb !important;
+                font-weight: bold !important;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen py-4 px-2 sm:px-4">
+
+    <!-- Control Panel / Header (Hidden when printing) -->
+    <header class="no-print max-w-4xl mx-auto mb-6 bg-white rounded-3xl p-4 sm:p-6 shadow-lg border-4 border-indigo-300">
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+            <div>
+                <h1 class="text-2xl sm:text-3xl font-bold title-font text-indigo-600 flex items-center gap-2">
+                    <span>✏️</span> Generador de Fichas: Ordenar Números
+                </h1>
+                <p class="text-gray-600 text-sm font-semibold">Crea ejercicios interactivos e imprimibles listos para tamaño carta.</p>
+            </div>
+            
+            <div class="flex items-center gap-2 bg-indigo-50 p-2 rounded-2xl border-2 border-indigo-200">
+                <button onclick="changeLevel(-1)" id="btn-prev-level" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-xl transition shadow active:scale-95">
+                    ➖ Nivel
+                </button>
+                <div class="text-center px-2">
+                    <span class="block text-xs font-bold text-indigo-500 uppercase">Dificultad</span>
+                    <span id="level-indicator" class="title-font text-lg font-bold text-indigo-700">Nivel 1 (1 - 20)</span>
+                </div>
+                <button onclick="changeLevel(1)" id="btn-next-level" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-1.5 px-3 rounded-xl transition shadow active:scale-95">
+                    ➕ Nivel
+                </button>
+            </div>
+        </div>
+
+        <!-- Action Buttons & Options -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 pt-2 border-t-2 border-dashed border-indigo-100">
+        <button onclick="generateExercises()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-3 rounded-2xl shadow-md transition flex items-center justify-center gap-1.5 active:scale-95 text-xs sm:text-sm">
+            <span>🔄</span> Nuevos Datos
+        </button>
+        
+        <button onclick="toggleOrderDirection()" id="btn-order-dir" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-3 rounded-2xl shadow-md transition flex items-center justify-center gap-1.5 active:scale-95 text-xs sm:text-sm">
+            <span id="order-icon">⬆️</span> <span id="order-text">Menor a Mayor</span>
+        </button>
+
+        <button onclick="checkAnswersInteractive()" class="bg-teal-500 hover:bg-teal-600 text-white font-bold py-2 px-3 rounded-2xl shadow-md transition flex items-center justify-center gap-1.5 active:scale-95 text-xs sm:text-sm">
+            <span>✅</span> Comprobar 
+        </button>
+
+        <button onclick="toggleAnswerKey()" id="btn-answer-key" class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-3 rounded-2xl shadow-md transition flex items-center justify-center gap-1.5 active:scale-95 text-xs sm:text-sm">
+            <span>💡</span> <span id="answer-key-btn-text">Ver Solución</span>
+        </button>
+
+        <button onclick="window.print()" class="col-span-2 sm:col-span-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-3 rounded-2xl shadow-md transition flex items-center justify-center gap-1.5 active:scale-95 text-xs sm:text-sm">
+            <span>🖨️</span> Imprimir Hoja
+        </button>
+    </div>
+</header>
+
+    <!-- Printable WorkSheet Container (Designed specifically for Letter Size) -->
+    <main class="print-container max-w-4xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-yellow-300 relative">
+        
+        <!-- Header Info (Student details) -->
+        <div class="border-b-4 border-indigo-400 pb-3 mb-4">
+            <div class="flex justify-between items-start flex-wrap gap-2 mb-2">
+                <div>
+                    <h2 class="title-font text-2xl sm:text-3xl text-indigo-700 tracking-wide font-bold">
+                        🧩 FICHA DIDÁCTICA: ¡ORDENAMOS NÚMEROS!
+                    </h2>
+                    <p class="text-xs sm:text-sm font-bold text-gray-600">
+                        Instrucción: Ordena los siguientes números en dirección <span id="instruction-dir-text" class="text-indigo-600 underline font-black">ASCENDENTE (de MENOR a MAYOR)</span>.
+                    </p>
+                </div>
+                <div class="text-right no-print">
+                    <span id="print-level-badge" class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full border border-yellow-300">
+                        Nivel 1
+                    </span>
+                </div>
+            </div>
+
+            <!-- Printable Student Data Header -->
+            <div class="grid grid-cols-12 gap-2 text-xs sm:text-sm font-bold pt-2 text-gray-700">
+                <div class="col-span-6 sm:col-span-5 border-b-2 border-gray-400 pb-1 flex gap-1">
+                    <span>Nombre:</span>
+                </div>
+                <div class="col-span-3 sm:col-span-3 border-b-2 border-gray-400 pb-1 flex gap-1">
+                    <span>Fecha:</span>
+                </div>
+                <div class="col-span-3 sm:col-span-2 border-b-2 border-gray-400 pb-1 flex gap-1">
+                    <span>Grado:</span>
+                </div>
+                <div class="col-span-12 sm:col-span-2 border-b-2 border-gray-400 pb-1 flex justify-between sm:justify-end gap-1 text-indigo-800">
+                    <span>Calificación:</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Exercises Container (Exactly 5 exercises) -->
+        <div id="exercises-container" class="space-y-3">
+            <!-- Dynamic 5 Exercises will be rendered here -->
+        </div>
+
+        <!-- Feedback Box -->
+        <div id="interactive-score-box" class="hidden no-print mt-4 p-3 bg-indigo-50 border-2 border-indigo-300 rounded-2xl text-center font-bold text-indigo-800 text-sm sm:text-base">
+        </div>
+
+        <!-- Printable Footer Note -->
+        <div class="mt-4 pt-2 border-t-2 border-gray-200 text-center text-xs text-gray-500 font-semibold flex justify-between items-center">
+            <span>¡Sigue practicando las matemáticas cada día! 🌟</span>
+            <span class="text-[10px] text-gray-400">Página 1 de 1</span>
+        </div>
+    </main>
+
+    <!-- App State & Script Logic -->
+    <script>
+        // State variables
+        let currentLevel = 1;
+        let isAscending = true;
+        let showAnswerKey = false;
+        let exercisesData = [];
+
+        const levels = {
+            1: { name: "Nivel 1 (1 - 20)", min: 1, max: 20, isDecimal: false },
+            2: { name: "Nivel 2 (1 - 100)", min: 1, max: 100, isDecimal: false },
+            3: { name: "Nivel 3 (100 - 1,000)", min: 100, max: 1000, isDecimal: false },
+            4: { name: "Nivel 4 (1,000 - 10,000)", min: 1000, max: 10000, isDecimal: false },
+            5: { name: "Nivel 5 (Decimales 0.1 - 99.9)", min: 1, max: 99, isDecimal: true }
+        };
+
+        const cardColors = [
+            { border: 'border-pink-300', bg: 'bg-pink-50', badgeBg: 'bg-pink-500', badgeText: 'text-white' },
+            { border: 'border-blue-300', bg: 'bg-blue-50', badgeBg: 'bg-blue-500', badgeText: 'text-white' },
+            { border: 'border-emerald-300', bg: 'bg-emerald-50', badgeBg: 'bg-emerald-500', badgeText: 'text-white' },
+            { border: 'border-amber-300', bg: 'bg-amber-50', badgeBg: 'bg-amber-500', badgeText: 'text-white' },
+            { border: 'border-purple-300', bg: 'bg-purple-50', badgeBg: 'bg-purple-500', badgeText: 'text-white' }
+        ];
+
+        function generateRandomNumbers() {
+            const config = levels[currentLevel];
+            const numbers = new Set();
+            
+            while(numbers.size < 5) {
+                if (config.isDecimal) {
+                    const integerPart = Math.floor(Math.random() * (config.max - config.min + 1)) + config.min;
+                    const decimalPart = Math.floor(Math.random() * 9) + 1;
+                    const num = parseFloat(`${integerPart}.${decimalPart}`);
+                    numbers.add(num);
+                } else {
+                    const num = Math.floor(Math.random() * (config.max - config.min + 1)) + config.min;
+                    numbers.add(num);
+                }
+            }
+            return Array.from(numbers);
+        }
+
+        function generateExercises() {
+            showAnswerKey = false;
+            document.getElementById('answer-key-btn-text').innerText = 'Ver Solución';
+            document.getElementById('interactive-score-box').classList.add('hidden');
+            
+            exercisesData = [];
+            for (let i = 0; i < 5; i++) {
+                const numbers = generateRandomNumbers();
+                const sorted = [...numbers].sort((a, b) => isAscending ? a - b : b - a);
+                exercisesData.push({
+                    original: numbers,
+                    sorted: sorted
+                });
+            }
+            renderExercises();
+        }
+
+        function renderExercises() {
+            const container = document.getElementById('exercises-container');
+            container.innerHTML = '';
+
+            exercisesData.forEach((ex, exIndex) => {
+                const color = cardColors[exIndex % cardColors.length];
+                
+                const card = document.createElement('div');
+                card.className = `exercise-card border-2 border-dashed ${color.border} ${color.bg} rounded-2xl p-3 sm:p-4 shadow-sm transition-all duration-200`;
+
+                const rawNumbersHTML = ex.original.map(num => `
+                    <div class="number-box bg-white border-2 border-gray-300 rounded-xl py-1.5 px-2.5 sm:px-4 text-center font-bold text-gray-800 text-base sm:text-lg shadow-sm min-w-[50px] sm:min-w-[65px]">
+                        ${num}
+                    </div>
+                `).join('');
+
+                const answerInputsHTML = ex.sorted.map((sortedNum, slotIndex) => {
+                    const valueToShow = showAnswerKey ? sortedNum : '';
+                    return `
+                        <div class="relative w-full">
+                            <input type="number" step="any" id="input-${exIndex}-${slotIndex}" value="${valueToShow}"
+                                placeholder="?" 
+                                class="answer-slot w-full bg-white border-2 border-dashed border-gray-400 rounded-xl h-10 sm:h-12 text-center font-bold text-indigo-700 text-base sm:text-lg outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200 transition"
+                            />
+                            <div id="feedback-${exIndex}-${slotIndex}" class="absolute right-1 top-1/2 -translate-y-1/2 text-sm font-bold no-print"></div>
+                        </div>
+                    `;
+                }).join('');
+
+                card.innerHTML = `
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="${color.badgeBg} ${color.badgeText} text-xs font-bold px-2.5 py-0.5 rounded-full title-font">
+                                Ejercicio #${exIndex + 1}
+                            </span>
+                        </div>
+                        <span class="text-xs font-bold text-gray-500">Orden: ${isAscending ? '⬆️ Menor a Mayor' : '⬇️ Mayor a Menor'}</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-around gap-2 mb-3">
+                        ${rawNumbersHTML}
+                    </div>
+
+                    <div class="flex items-center gap-1 sm:gap-2">
+                        <div class="text-xs font-bold text-gray-500 whitespace-nowrap hidden sm:block">
+                            ${isAscending ? 'Menor ➡️' : 'Mayor ➡️'}
+                        </div>
+                        <div class="grid grid-cols-5 gap-1.5 sm:gap-2 w-full">
+                            ${answerInputsHTML}
+                        </div>
+                        <div class="text-xs font-bold text-gray-500 whitespace-nowrap hidden sm:block">
+                            ${isAscending ? '➡️ Mayor' : '➡️ Menor'}
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        function checkAnswersInteractive() {
+            let totalSlots = 25;
+            let correctSlots = 0;
+
+            exercisesData.forEach((ex, exIndex) => {
+                ex.sorted.forEach((expectedNum, slotIndex) => {
+                    const inputEl = document.getElementById(`input-${exIndex}-${slotIndex}`);
+                    const feedbackEl = document.getElementById(`feedback-${exIndex}-${slotIndex}`);
+                    const userValue = parseFloat(inputEl.value);
+
+                    if (!isNaN(userValue) && Math.abs(userValue - expectedNum) < 0.001) {
+                        correctSlots++;
+                        inputEl.classList.remove('border-red-400', 'bg-red-50');
+                        inputEl.classList.add('border-emerald-500', 'bg-emerald-50');
+                        if (feedbackEl) feedbackEl.innerHTML = '✨';
+                    } else {
+                        inputEl.classList.remove('border-emerald-500', 'bg-emerald-50');
+                        if (inputEl.value.trim() !== '') {
+                            inputEl.classList.add('border-red-400', 'bg-red-50');
+                            if (feedbackEl) feedbackEl.innerHTML = '❌';
+                        } else {
+                            inputEl.classList.remove('border-red-400', 'bg-red-50');
+                            if (feedbackEl) feedbackEl.innerHTML = '';
+                        }
+                    }
+                });
+            });
+
+            const scoreBox = document.getElementById('interactive-score-box');
+            scoreBox.classList.remove('hidden');
+            const percentage = Math.round((correctSlots / totalSlots) * 100);
+            
+            if (correctSlots === totalSlots) {
+                scoreBox.innerHTML = `🌟 ¡Excelente trabajo! Tienes ${correctSlots} de ${totalSlots} respuestas correctas (100%). 🎉`;
+                scoreBox.className = "no-print mt-4 p-3 bg-emerald-100 border-2 border-emerald-400 rounded-2xl text-center font-bold text-emerald-800 text-sm sm:text-base";
+            } else {
+                scoreBox.innerHTML = `👍 Llevas ${correctSlots} de ${totalSlots} casillas correctas (${percentage}%). ¡Sigue intentando! 💪`;
+                scoreBox.className = "no-print mt-4 p-3 bg-amber-100 border-2 border-amber-400 rounded-2xl text-center font-bold text-amber-800 text-sm sm:text-base";
+            }
+        }
+
+        function changeLevel(dir) {
+            currentLevel += dir;
+            if (currentLevel < 1) currentLevel = 1;
+            if (currentLevel > 5) currentLevel = 5;
+
+            document.getElementById('level-indicator').innerText = levels[currentLevel].name;
+            document.getElementById('print-level-badge').innerText = `Nivel ${currentLevel}`;
+            
+            document.getElementById('btn-prev-level').disabled = currentLevel === 1;
+            document.getElementById('btn-next-level').disabled = currentLevel === 5;
+            document.getElementById('btn-prev-level').style.opacity = currentLevel === 1 ? '0.5' : '1';
+            document.getElementById('btn-next-level').style.opacity = currentLevel === 5 ? '0.5' : '1';
+
+            generateExercises();
+        }
+
+        function toggleOrderDirection() {
+            isAscending = !isAscending;
+            const icon = document.getElementById('order-icon');
+            const text = document.getElementById('order-text');
+            const instruction = document.getElementById('instruction-dir-text');
+
+            if (isAscending) {
+                icon.innerText = '⬆️';
+                text.innerText = 'Menor a Mayor';
+                instruction.innerText = 'ASCENDENTE (de MENOR a MAYOR)';
+                instruction.className = 'text-indigo-600 underline font-black';
+            } else {
+                icon.innerText = '⬇️';
+                text.innerText = 'Mayor a Menor';
+                instruction.innerText = 'DESCENDENTE (de MAYOR a MENOR)';
+                instruction.className = 'text-amber-600 underline font-black';
+            }
+
+            exercisesData.forEach(ex => {
+                ex.sorted = [...ex.original].sort((a, b) => isAscending ? a - b : b - a);
+            });
+            renderExercises();
+        }
+
+        function toggleAnswerKey() {
+            showAnswerKey = !showAnswerKey;
+            const btnText = document.getElementById('answer-key-btn-text');
+            btnText.innerText = showAnswerKey ? 'Ocultar Solución' : 'Ver Solución';
+            renderExercises();
+        }
+
+        window.onload = function() {
+            generateExercises();
+        };
+    </script>
+</body>
+</html>
